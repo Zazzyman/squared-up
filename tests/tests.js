@@ -3,7 +3,9 @@
 
 import * as C from '../js/calc.js';
 import { play, newConfig } from '../js/pickle.js';
-import { quoteLines, quoteTotals } from '../js/quote.js';
+import { agreed, payState, quoteLines, quoteTotals } from '../js/quote.js';
+import { gotState, orderItems, orderText } from '../js/order.js';
+import { jobSheetPdf } from '../js/job-pdf.js';
 import { Pdf, textWidth, wrap } from '../js/pdf.js';
 import { quotePdf } from '../js/quote-pdf.js';
 import { readBackup, tidyJob } from '../js/store.js';
@@ -58,6 +60,13 @@ const flight = { kind: 'stairs', name: 'Stairs', stairWid: d(3), treads: '13', r
 g = C.roomGeo(flight);
 example('Measuring', "Stairs: 13 treads at 10\", 14 risers at 7½\", 36\" wide", '36 x (13 x 10 + 14 x 7.5) = 36 x 235 = 8,460 sq in = 58.75 sq ft. Stair nose: 13 x 3 = 39 ft.',
   [['Square feet', g.sqft, 58.75], ['Stair nose, ft', g.noseLF, 39]]);
+
+g = C.roomGeo(room({ len: d(12), wid: d(10), doors: [{ width: d(3), count: '1' }], qty: '12' }));
+example('Measuring', "Twelve hotel rooms exactly alike, 12' x 10' with one 3' doorway", 'One is 120 sq ft with 44 - 3 = 41 ft of base. Times 12 = 1,440 sq ft and 492 ft.',
+  [['Square feet', g.sqft, 1440], ['Base, ft', g.baseLF, 492], ['One room, sq ft', g.oneSqft, 120]]);
+
+g = C.roomGeo({ ...flight, qty: '2' });
+example('Measuring', 'Two flights of those stairs', '2 x 58.75 = 117.5 sq ft and 2 x 14 = 28 steps.', [['Square feet', g.sqft, 117.5], ['Steps', g.steps, 28]]);
 
 /* ---------- boxes ---------- */
 
@@ -127,6 +136,11 @@ example('Rolls and seams', "Sheet vinyl, 20' x 12' on a 6' roll, where the seam 
   "Two 6' widths lose ½\" at the seam, so they only cover 11' 11½\". A third cut is needed: 3 x 20' 3\" = 60' 9\" x 6' = 40.5 sq yd, with two 20' seams.",
   [['Roll to cut, ft', r.plan.lengthIn / 12, 60.75], ['Square yards', r.plan.orderSqyd, 40.5], ['Seams, ft', r.plan.seamLF, 40]]);
 
+r = result([room({ len: d(15), wid: d(15), qty: '2' })], { kind: 'carpet' });
+example('Rolls and seams', "Two bedrooms exactly alike, 15' x 15' on a 12' roll",
+  "One room alone takes 31'. For two, the 3' 6\" fills come out side by side: two drops and one shared cut, 3 x 15' 6\" = 46' 6\" = 62 sq yd, not 62'. Two 15' seams.",
+  [['Roll to cut, ft', r.plan.lengthIn / 12, 46.5], ['Square yards', r.plan.orderSqyd, 62], ['Seams, ft', r.plan.seamLF, 30], ['Pieces', r.plan.pieces.length, 4]]);
+
 /* ---------- base, moisture ---------- */
 
 const tj = jobOf([odd], { kind: 'vct' }, 'commercial');
@@ -140,6 +154,25 @@ example('Base and moisture', 'Moisture pass or fail', 'At the limit passes, over
 
 r = result([Lroom, flight], { kind: 'carpet', under: { on: true, waste: '10', cover: '270' } });
 example('Boxes', 'Carpet pad for the 252 sq ft L-shape and the stairs, 270 sq ft rolls', '(252 + 58.75) x 1.10 = 341.8 sq ft, so 2 rolls.', [['Pad, sq ft', r.under.wantSqft, 341.825], ['Rolls', r.under.rolls, 2]]);
+
+const twoRooms = jobOf([room({ len: d(12), wid: d(10) }), room({ len: d(14), wid: d(12) })], { kind: 'lvp' });
+example('Base and moisture', "Quarter round in a 12' x 10' kitchen but not in the 14' x 12' bedroom next to it", 'Kitchen walls: 2 x (12 + 10) = 44 ft. With 10% waste = 48.4 ft. The bedroom adds 52 ft only when it is switched on.',
+  [['Kitchen only, ft', C.trimResult({ waste: '10', skip: ['r1'] }, twoRooms).want, 48.4], ['Both rooms, ft', C.trimResult({ waste: '10', skip: [] }, twoRooms).want, 105.6]]);
+
+/* ---------- tools ---------- */
+
+let sq = C.squareCheck(144, 192, 240.25);
+example('Tools', "Is it square? 12' and 16' sides, measured 20' ¼\" corner to corner", "12, 16, 20 is a 3-4-5 triangle, so the diagonal should be 20'. Out by (240.25 x 240.25 - 144 x 144 - 192 x 192) / (2 x 144) = 120.0625 / 288 = 0.417\".",
+  [['Diagonal, ft', sq.diagonal / 12, 20], ['Out by, in', sq.off, 0.4169], ["Biggest 3-4-5 in a 14' x 10' corner", C.squareCheck(168, 120).triangle * 5, 15]]);
+let rl = C.rowLayout(147, 7, 0, 0.25);
+example('Tools', "First and last row: 7\" plank across 12' 3\" with a ¼\" gap at each wall", '147 - 0.5 = 146.5. Nineteen full rows = 133. (146.5 - 133) / 2 = 6 3/4\" at each wall.',
+  [['Edge rows, in', rl.edge, 6.75], ['Full rows between', rl.full, 19], ['First full row starts, in', rl.first, 7], ['Last row if the first is full, in', rl.last, 6.5]]);
+rl = C.rowLayout(121, 12);
+const rl2 = C.rowLayout(120, 12, 0.125);
+example('Tools', "First and last row: 12\" tile across 10' 1\", then across 10' with a 1/8\" joint", 'Starting with a full tile leaves a 1" sliver. Balanced: (121 - 9 x 12) / 2 = 6 1/2" at each wall. With joints: (120 - 8 x 12 - 9 x 0.125) / 2 = 11 7/16".',
+  [['Sliver, in', rl.last, 1], ['Balanced cut, in', rl.edge, 6.5], ['With joints, in', rl2.edge, 11.4375], ['Shown as', C.sixteenths(rl2.edge, false), '11 7/16"']]);
+const lv = C.levelerBags(200, 0.25, 42, 0.125);
+example('Tools', 'Leveler, 200 sq ft at ¼" average, bag label says 42 sq ft at 1/8"', '200 x 0.25 / 12 = 4.17 cu ft. One bag makes 42 x 0.125 / 12 = 0.4375 cu ft. 4.17 / 0.4375 = 9.52, so 10 bags.', [['Cubic feet', lv.cuft, 4.1667], ['Bags', lv.bags, 10]]);
 
 /* ---------- quote ---------- */
 
@@ -158,6 +191,23 @@ const boxJob = (box) => { const j = jobOf([odd], { kind: 'lvp', waste: '10', box
 const haul = tidyJob({ id: 'h', type: 'residential', custom: [{ id: 'x', name: 'Door trim', cls: 'lab', unit: 'each', qty: '' }], prices: { 'c:x': { price: '15', unit: 'each' } } });
 example('Quote', 'A price only counts for the unit it was typed for', '12 boxes x $60 = $720. If the box size is then erased, the app must ask again, not charge $60 a square foot. A blank count is asked about too, not quoted as $0.',
   [['12 boxes, $', boxJob('23.64').total / 100, 720], ['No box size, $', boxJob('').total / 100, 0], ['Lines to fix', boxJob('').missing.length, 2], ['Blank count, lines to fix', quoteTotals(haul).missing.length, 1]]);
+const paidJob = { ...qj, payments: [{ amount: '945.81' }, { amount: '500' }, { amount: '' }] };
+example('Quote', 'Payments on the $1,891.62 job', '945.81 + 500.00 = 1,445.81 paid. 1,891.62 - 1,445.81 = 445.81 still owed. Paying 2,000 leaves nothing owed and 108.38 too much.',
+  [['Paid', payState(paidJob).paid / 100, 1445.81, 0.0001], ['Still owed', payState(paidJob).due / 100, 445.81, 0.0001], ['Owed after $2,000', payState({ ...qj, payments: [{ amount: '2,000' }] }).due, 0], ['Too much', payState({ ...qj, payments: [{ amount: '2,000' }] }).over / 100, 108.38, 0.0001]]);
+const twoFlat = (a, b) => agreed({ ...qj, custom: [{ id: 'a', name: 'Haul trash', unit: 'flat' }, { id: 'b', name: 'Repair', unit: 'flat' }], prices: { ...qj.prices, 'c:a': { price: a, unit: 'flat' }, 'c:b': { price: b, unit: 'flat' } } });
+const signedAs = agreed(qj), again = (change) => { const j = structuredClone(qj); change(j); return agreed(j) === signedAs ? 'still signed' : 'needs a new signature'; };
+example('Quote', 'A signature only covers what was signed', 'Notes and photos can change. A price, a room size, the terms or an added charge cannot.',
+  [['Add a note', again((j) => { j.notes = 'Gate code'; }), 'still signed'], ['Change a price', again((j) => { j.prices['l:m'].price = '3'; }), 'needs a new signature'], ['Change a room', again((j) => { j.rooms[0].len = d(21); }), 'needs a new signature'],
+    ['Swap two prices, same total', twoFlat('100', '50') === twoFlat('50', '100') ? 'still signed' : 'needs a new signature', 'needs a new signature'],
+    ['Change the terms', again((j) => { j.quote.terms = 'New'; }), 'needs a new signature'], ['Add a charge', again((j) => { j.custom.push({ id: 'n', name: 'Repair', unit: 'flat', change: true }); }), 'needs a new signature']]);
+const oj = jobOf([odd], { kind: 'lvp', name: 'Oak', waste: '10', box: '23.64' });
+oj.prices = { 'm:m': { price: '3.29', unit: 'sqft' } };
+const [first] = orderItems(oj);
+oj.got = { 'm:m': '12 boxes' };
+const bigger = structuredClone(oj);
+bigger.rooms[0].wid = d(18);
+example('Quote', 'The order list', "12 boxes, as worked out above, and no prices. Ticked at 12 boxes, then the room grows to 20' x 18': 307 x 1.1 / 23.64 = 14.29, so 15 boxes. The tick must come off.",
+  [['Order', first.qty, '12 boxes'], ['Ticked', gotState(oj, first).ticked, true], ['After the change', orderItems(bigger)[0].qty, '15 boxes'], ['Still ticked', gotState(bigger, orderItems(bigger)[0]).ticked, false], ['Dollar signs on it', orderText(oj).includes('$'), false]]);
 example('Quote', 'Lines add up to the subtotal', 'To the cent.', [['Difference, cents', sumLines - q0.subtotal, 0]]);
 
 /* ---------- pickleball ---------- */
@@ -242,6 +292,19 @@ for (let i = 0; i < 3000; i++) {
 example('Random checks', '3,000 random carpet jobs', 'No cut may be wider than the roll, no piece may go missing, every spot on the floor must be covered, and the order can never be less than the floor.',
   [['Overfilled rolls', over, 0], ['Missing pieces', lost, 0], ['Pieces bigger than the order', short, 0], ['Orders smaller than the floor', less, 0], ['Uncovered spots', gap, 0]]);
 
+let rowsOff = 0, sliver = 0, cornerOff = 0;
+for (let i = 0; i < 5000; i++) {
+  const wall = rnd(200, 6400) / 16, piece = rnd(32, 384) / 16, joint = rnd(0, 8) / 16, wallGap = rnd(0, 8) / 16, q = C.rowLayout(wall, piece, joint, wallGap);
+  if (!q) continue;
+  if (!q.one && Math.abs(2 * wallGap + 2 * q.edge + q.full * piece + (q.full + 1) * joint - wall) > 1e-6) rowsOff++;
+  if (!q.one && (q.edge > piece + 1e-6 || q.edge < (piece - joint) / 2 - 1e-6)) sliver++;
+  const a = rnd(24, 480), b = rnd(24, 480), angle = (rnd(80, 100) * Math.PI) / 180;
+  const across = Math.hypot(a - b * Math.cos(angle), b * Math.sin(angle)); // the third side, from the corner points
+  if (Math.abs(C.squareCheck(a, b, across).off + b * Math.cos(angle)) > 1e-6) cornerOff++;
+}
+example('Random checks', '5,000 random row layouts and corners', 'The rows, joints and gaps must add up to the wall. Edge cuts are never wider than a piece or smaller than about half of one. The amount a corner is out must match its angle.',
+  [['Rows that do not add up', rowsOff, 0], ['Slivers', sliver, 0], ['Corners judged wrong', cornerOff, 0]]);
+
 let broken = 0;
 for (let i = 0; i < 2000; i++) {
   const cfg = newConfig({ mode: rnd(0, 1) ? 'doubles' : 'singles', scoring: rnd(0, 1) ? 'rally' : 'sideout', to: [7, 11, 15, 21][rnd(0, 3)], bestOf: [1, 3, 5][rnd(0, 2)], first: rnd(0, 1) });
@@ -278,6 +341,21 @@ example('Files', 'The quote PDF is a valid file', 'Every entry in its index must
   [['Index points at the index', raw.slice(xrefAt, xrefAt + 4), 'xref'], ['Wrong entries', offs.filter((o, i) => !raw.startsWith(`${i + 1} 0 obj`, o)).length, 0],
     ['Width error, regular (of 100)', Math.min(widths[0], widthsNoKern[0]), 0, 1], ['Width error, bold (of 100)', Math.min(widths[1], widthsNoKern[1]), 0, 1],
     ['Markup is not mentioned', /markup/i.test(raw), false], ['Long words wrap', wrap('W'.repeat(200), 10, false, 300).every((l) => textWidth(l, 10) <= 300), true]]);
+const text = async (blob) => Array.from(new Uint8Array(await blob.arrayBuffer()), (b) => String.fromCharCode(b)).join('');
+const crew = await text(jobSheetPdf(tidyJob({ ...structuredClone(qj), name: 'Crew test', custom: [{ id: 'c', name: 'Haul trash', unit: 'flat' }], materials: [...qj.materials, { id: 'k', kind: 'carpet', trim: '6' }], rooms: [...qj.rooms, { ...Lroom, id: 'z', matId: 'k' }] })));
+const crewAt = Number(crew.match(/startxref\n(\d+)/)[1]);
+const crewIndex = [...crew.slice(crewAt).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+example('Files', 'The job sheet for the crew', 'A valid file with the rooms and the cut list, and nothing about money.',
+  [['Wrong entries', crewIndex.filter((o, i) => !crew.startsWith(`${i + 1} 0 obj`, o)).length, 0], ['Has the cut list', crew.includes('Cut list: Carpet'), true], ['Dollar signs on it', /\$|markup|deposit/i.test(crew), false]]);
+const frozen = { lines: quoteLines(qj), totals: quoteTotals(qj), signed: { name: 'Pat Example', date: '2026-12-23', ink: { w: 1000, h: 500, lines: [[10, 10, 200, 300], [400, 400]] } } };
+const later = structuredClone(qj);
+later.prices['l:m'].price = '99';
+const kept = await text(quotePdf(later, {}, null, frozen)), bill = await text(quotePdf({ ...qj, payments: paidJob.payments }, {}, null, { invoice: true }));
+example('Files', 'The signed copy and the invoice', 'The signed copy still prints 1,891.62 after a price changes later. The invoice asks for 445.81 and has no signature line.',
+  [['Signed total', kept.includes('($1,891.62)'), true], ['Signer named', kept.includes('Accepted by Pat Example'), true], ['Balance on the invoice', bill.includes('($445.81)'), true], ['Signature line on the invoice', bill.includes('Accepted by'), false]]);
+const oldJob = tidyJob({ id: 'o', type: 'residential', name: 'From version 1.0.0', rooms: structuredClone(qj.rooms), materials: structuredClone(qj.materials), trims: [{ id: 't', name: 'Quarter round', waste: '10' }], prices: structuredClone(qj.prices), quote: structuredClone(qj.quote) });
+example('Files', 'A job saved by the first version still opens', 'Its measurements and money stay the same, and the new parts start out empty.',
+  [['Materials, $', quoteTotals(oldJob).mat / 100, 1119.97, 0.0001], ['Payments, tests, to-dos', oldJob.payments.length + oldJob.approvals.length + oldJob.todo.length, 0], ['Trim still in every room, ft', C.trimResult(oldJob.trims[0], oldJob).lf, 76]]);
 const refuse = (text) => { try { readBackup(text); return 'accepted'; } catch { return 'refused'; } };
 example('Files', 'Restore refuses files that are not backups', 'A wrong or damaged file must be refused before anything changes.',
   [['Not JSON', refuse('hello'), 'refused'], ['Some other app', refuse('{"app":"x","jobs":[]}'), 'refused'], ['Newer version', refuse('{"app":"squared-up","version":9,"jobs":[]}'), 'refused'], ['Real, empty backup', refuse('{"app":"squared-up","version":1,"jobs":[]}'), 'accepted']]);

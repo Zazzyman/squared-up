@@ -147,13 +147,15 @@ export function tidyJob(j) {
   return {
     ...j,
     type: j.type === 'commercial' ? 'commercial' : 'residential',
-    name: s('name'), address: s('address'), phone: s('phone'), notes: s('notes'), date: s('date'),
+    name: s('name'), address: s('address'), phone: s('phone'), notes: s('notes'), date: s('date'), dateEnd: s('dateEnd'),
     status: STATUSES.some(([k]) => k === j.status) ? j.status : 'quoted',
     created: Number(j.created) || Date.now(), updated: Number(j.updated) || 0,
     photos: ids(j.photos), areas: arr(j.areas),
     rooms: arr(j.rooms).map((r) => ({ ...r, pieces: arr(r.pieces), doors: arr(r.doors), photos: ids(r.photos) })),
     materials: arr(j.materials).filter((m) => Object.hasOwn(KINDS, m.kind)).map((m) => ({ ...m, under: obj(m.under), adh: obj(m.adh), trans: arr(m.trans) })),
-    trims: arr(j.trims), moisture: arr(j.moisture), custom: arr(j.custom), prices: obj(j.prices),
+    trims: arr(j.trims).map((t) => ({ ...t, skip: ids(t.skip) })), moisture: arr(j.moisture), custom: arr(j.custom), prices: obj(j.prices),
+    todo: arr(j.todo), got: obj(j.got), payments: arr(j.payments), invoice: obj(j.invoice),
+    approvals: arr(j.approvals).filter((a) => a.ink && Array.isArray(a.ink.lines) && Array.isArray(a.lines) && a.totals && a.job),
     extras: { ...x, prep: arr(x.prep), after: arr(x.after) }, quote: obj(j.quote),
   };
 }

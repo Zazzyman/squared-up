@@ -1,12 +1,12 @@
 // Keeps a full copy of the app on the phone, so it opens with no signal.
 // Change VERSION whenever any file below changes. That is what tells phones to update.
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = `squared-up-${VERSION}`;
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/calc.js', 'js/pdf.js', 'js/pickle.js', 'js/quote-pdf.js', 'js/quote.js', 'js/sketch.js', 'js/sources.js', 'js/state.js', 'js/store.js',
-  'js/ui.js', 'js/views-jobs.js', 'js/views-pickle.js', 'js/views-settings.js', 'js/views-work.js',
+  'js/app.js', 'js/calc.js', 'js/job-pdf.js', 'js/order.js', 'js/pdf.js', 'js/pickle.js', 'js/quote-pdf.js', 'js/quote.js', 'js/sketch.js', 'js/sources.js', 'js/state.js', 'js/store.js',
+  'js/ui.js', 'js/views-jobs.js', 'js/views-pickle.js', 'js/views-send.js', 'js/views-settings.js', 'js/views-tools.js', 'js/views-work.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tests/index.html', 'tests/tests.js',
 ];
 

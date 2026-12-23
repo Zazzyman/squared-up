@@ -5,7 +5,8 @@ import { s } from './ui.js';
 
 const pts = (p) => p.map((q) => q.join(',')).join(' ');
 
-export function roomSketch(r, cuts) {
+// The room as plain points, so the screen and the printed job sheet draw the same thing.
+export function roomShape(r, cuts) {
   const L = inches(r.len), W = inches(r.wid);
   if (!L || !W) return null;
   let nl = r.shape === 'L' ? inches(r.notchLen) : 0, nw = r.shape === 'L' ? inches(r.notchWid) : 0;
@@ -27,20 +28,25 @@ export function roomSketch(r, cuts) {
       cut.push([[x, y], [x + a, y], [x + a, y + b], [x, y + b]]);
     }
   }
-  const maxX = Math.max(L, atBottom), size = Math.max(maxX - minX, maxY), f = size / 15, pad = f * 1.7;
-  const lines = [];
+  const seams = (cuts?.main?.seams || []).map((m) => (cuts.dir === 'len' ? [[0, W - m.at], [m.len, W - m.at]] : [[m.at, W], [m.at, W - m.len]]));
+  return { L, W, nl, nw, outline, add, cut, seams, minX, maxX: Math.max(L, atBottom), maxY };
+}
+
+export function roomSketch(r, cuts) {
+  const g = roomShape(r, cuts);
+  if (!g) return null;
+  const { L, W, nl, nw, minX, maxX, maxY } = g;
+  const size = Math.max(maxX - minX, maxY), f = size / 15, pad = f * 1.7;
+  const lines = g.seams.map(([[x1, y1], [x2, y2]]) => s('line', { class: 'seam', x1, y1, x2, y2 }));
   if (cuts?.main) {
-    for (const m of cuts.main.seams) {
-      lines.push(cuts.dir === 'len' ? s('line', { class: 'seam', x1: 0, x2: m.len, y1: W - m.at, y2: W - m.at }) : s('line', { class: 'seam', x1: m.at, x2: m.at, y1: W, y2: W - m.len }));
-    }
     const a = f * 1.6, cx = L * 0.1 + a, cy = W * 0.86; // arrow shows which way the pile runs
     lines.push(s('path', { class: 'arrow', d: cuts.dir === 'len' ? `M${cx - a} ${cy}h${a * 2}m${-f * 0.5} ${-f * 0.5}l${f * 0.5} ${f * 0.5}l${-f * 0.5} ${f * 0.5}` : `M${cx} ${cy}v${-a * 2}m${-f * 0.5} ${f * 0.5}l${f * 0.5} ${-f * 0.5}l${f * 0.5} ${f * 0.5}` }));
   }
   const label = (x, y, t, o = {}) => s('text', { x, y, 'font-size': f, 'text-anchor': 'middle', ...o }, t);
   return s('svg', { class: 'sketch', viewBox: `${minX - f * 0.4} ${-pad} ${maxX - minX + pad + f * 0.4} ${maxY + pad + f * 0.4}`, role: 'img', 'aria-label': `Sketch of ${r.name || 'the room'}, ${ftIn(L)} by ${ftIn(W)}` },
-    s('polygon', { class: 'floor', points: pts(outline) }),
-    add.map(([x, y, w, k]) => s('rect', { class: 'add', x, y, width: w, height: k })),
-    cut.map((p) => s('polygon', { class: 'cut', points: pts(p) })), lines,
+    s('polygon', { class: 'floor', points: pts(g.outline) }),
+    g.add.map(([x, y, w, k]) => s('rect', { class: 'add', x, y, width: w, height: k })),
+    g.cut.map((p) => s('polygon', { class: 'cut', points: pts(p) })), lines,
     label((L - nl) / 2, -f * 0.5, ftIn(L - nl)),
     label(L + f * 0.55, (W + nw) / 2, ftIn(W - nw), { transform: `rotate(90 ${L + f * 0.55} ${(W + nw) / 2})` }));
 }

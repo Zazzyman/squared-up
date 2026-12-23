@@ -1,14 +1,16 @@
 // Starts the app and moves between screens.
 
-import { S, forgetPhotoUrls, job, load, touch, whenSaveFails } from './state.js';
-import { btn, h, icon, nav, resetLive, toast } from './ui.js';
+import { S, forgetPhotoUrls, job, load, save, touch, whenSaveFails } from './state.js';
+import { btn, forgetUndo, h, icon, nav, resetLive, toast } from './ui.js';
 import { typeName, viewJob, viewJobs, viewMeasure, viewRoom } from './views-jobs.js';
 import { viewExtras, viewMaterial, viewMaterials, viewQuote } from './views-work.js';
+import { viewMoney, viewOrder, viewSign } from './views-send.js';
+import { viewTool, viewTools } from './views-tools.js';
 import { letSleep, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from './views-pickle.js';
 import { viewSettings, viewSources } from './views-settings.js';
 
 const top = document.getElementById('top'), view = document.getElementById('view'), dock = document.getElementById('dock');
-const MAIN = [['#/jobs', 'Jobs', 'jobs'], ['#/pickleball', 'Pickleball', 'ball'], ['#/settings', 'Settings', 'gear']];
+const MAIN = [['#/jobs', 'Jobs', 'jobs'], ['#/tools', 'Tools', 'tools'], ['#/pickleball', 'Pickleball', 'ball'], ['#/settings', 'Settings', 'gear']];
 const TABS = [['', 'Details', 'jobs'], ['/measure', 'Measure', 'ruler'], ['/materials', 'Materials', 'layers'], ['/extras', 'Extras', 'tools'], ['/quote', 'Quote', 'dollar']];
 
 function pick() {
@@ -22,13 +24,15 @@ function pick() {
       return r ? inJob({ ...viewRoom(j, r), nonav: true }, '/measure') : inJob(viewMeasure(j), '/measure');
     }
     if (tab === 'materials') {
+      if (sub === 'order') return inJob({ ...viewOrder(j), nonav: true }, '/materials');
       const m = sub && j.materials.find((x) => x.id === sub);
       return m ? inJob({ ...viewMaterial(j, m), nonav: true }, '/materials') : inJob(viewMaterials(j), '/materials');
     }
     if (tab === 'extras') return inJob(viewExtras(j), '/extras');
-    if (tab === 'quote') return inJob(viewQuote(j), '/quote');
+    if (tab === 'quote') return inJob(sub === 'sign' ? { ...viewSign(j), nonav: true } : sub === 'paid' ? { ...viewMoney(j), nonav: true } : viewQuote(j), '/quote');
     return inJob(viewJob(j), '');
   }
+  if (a === 'tools') return { main: '#/tools', ...(id ? viewTool(id) : viewTools()) };
   if (a === 'pickleball') return { main: '#/pickleball', ...(id === 'new' ? viewPickleNew() : id === 'play' ? viewPicklePlay() : id === 'match' ? viewMatch(tab) : viewPickle()) };
   if (a === 'settings') return { main: '#/settings', ...(id === 'sources' ? viewSources() : viewSettings()), jump: id === 'backup' ? 'backup' : '' };
   return { main: '#/jobs', ...viewJobs() };
@@ -37,7 +41,7 @@ function pick() {
 function draw() {
   const [a, id] = location.hash.replace(/^#\/?/, '').split('/');
   const j = a === 'job' ? job(id) : null;
-  resetLive(j ? () => touch(j) : undefined);
+  resetLive(j ? () => touch(j) : a === 'tools' ? () => save('meta', S.tools) : undefined);
   let v;
   try { v = pick(); } catch (e) {
     console.error(e);
@@ -62,6 +66,7 @@ function go() {
   if (here && here !== location.hash) spots.set(here, scrollY);
   const sameJob = here.split('/')[2] === location.hash.split('/')[2];
   if (!sameJob) forgetPhotoUrls();
+  forgetUndo();
   if (location.hash !== '#/pickleball/play') letSleep();
   document.querySelectorAll('dialog').forEach((d) => d.close());
   here = location.hash;
@@ -93,5 +98,8 @@ if ('serviceWorker' in navigator) {
   const reg = await navigator.serviceWorker.register('sw.js').catch(() => null);
   const offer = (w) => toast('A new version is ready.', 'Update', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }, true);
   if (reg?.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+  // A phone can keep the app open for days, so look for a new version when he comes back to it.
+  let looked = Date.now();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - looked > 36e5) { looked = Date.now(); reg?.update().catch(() => {}); } });
   reg?.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
 }

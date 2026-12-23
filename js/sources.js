@@ -32,6 +32,11 @@ export const SOURCES = [
     ['Cove base: thirty 4 ft pieces or one 120 ft coil per carton. Seen in search results only.', 'Store listing for Roppe base', 'https://hdsupplysolutions.com/p/roppe-700-series-1-8-cove-base-4-x-48-brown-carton-of-30-p471312'],
     ['Cove base adhesive: 50 to 60 ft of 4 in. base per 30 oz tube. Seen in search results only.', 'Store listing for Roberts adhesive', 'https://hdsupplysolutions.com/p/roberts-30-fl-oz-wall-and-cove-base-adhesive-in-cartridge-tube-p279687'],
   ]],
+  ['Layout tools', [
+    ['Tile: center and balance the area where possible, and usually no cut smaller than half a tile.', 'Ceramic Tile Foundation, quoting ANSI A108.02 section 4.3. The standard itself was not read.', 'https://www.ceramictilefoundation.org/blog/tile-layout-centered-balanced-no-small-cuts'],
+    ['Plank: no single rule for the smallest row at a wall. Makers differ.', 'Check the instructions in the box.'],
+    ['Is it square: the 3-4-5 check, which is plain geometry. Leveler: area times depth, using the coverage on your bag.', 'Math. No product number is built in.'],
+  ]],
   ['Concrete moisture', [
     ['Three tests for the first 1,000 sq ft, then one for each additional 1,000.', 'National Ready Mixed Concrete Association, CIP 28', 'https://www.nrmca.org/wp-content/uploads/2021/01/28pr.pdf'],
     ['Probe tests follow ASTM F2170, calcium chloride tests ASTM F1869, and pH ASTM F710. The limit is the maker\'s.', 'CRI 104, section 6', CRI104],

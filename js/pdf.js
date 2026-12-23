@@ -68,6 +68,12 @@ export class Pdf {
     this.ops.push(`${rgb(color)} RG ${width} w ${f(x1)} ${f(this.H - y1)} m ${f(x2)} ${f(this.H - y2)} l S`);
   }
   rect(x, y, w, h, color) { this.ops.push(`${rgb(color)} rg ${f(x)} ${f(this.H - y - h)} ${f(w)} ${f(h)} re f`); }
+  // points are [x, y] pairs. An open line unless closed or filled.
+  poly(points, { fill, stroke = [16, 32, 43], width = 1, dash, closed = !!fill } = {}) {
+    if (points.length < 2) return;
+    const path = points.map(([x, y], i) => `${f(x)} ${f(this.H - y)} ${i ? 'l' : 'm'}`).join(' ');
+    this.ops.push(`q 1 J 1 j ${width} w ${dash ? `[${dash.join(' ')}] 0 d ` : ''}${fill ? `${rgb(fill)} rg ` : ''}${stroke ? `${rgb(stroke)} RG ` : ''}${path} ${closed ? 'h ' : ''}${fill ? (stroke ? 'B' : 'f') : 'S'} Q`);
+  }
   jpeg(img, x, y, w, h) {
     this.image = img;
     this.ops.push(`q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(this.H - y - h)} cm /Im1 Do Q`);
@@ -103,5 +109,34 @@ export class Pdf {
     push(`xref\n0 ${count}\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
     push(`trailer\n<< /Size ${count} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${at}\n%%EOF\n`);
     return new Blob(parts, { type: 'application/pdf' });
+  }
+}
+
+// Runs down the page and starts a new one when it is full.
+export class Flow {
+  constructor(doc, { left = 48, right = 564, bottom = 742, ink = [16, 32, 43], pale = [233, 237, 239] } = {}) {
+    Object.assign(this, { doc, left, right, bottom, ink, pale, y: 48 });
+  }
+  room(h) { if (this.y + h > this.bottom) { this.doc.page(); this.y = 56; } }
+  para(text, { size = 10, bold = false, color = this.ink, gap = 14, x = this.left, width = this.right - x } = {}) {
+    for (const line of wrap(text, size, bold, width)) {
+      this.room(gap);
+      this.doc.text(line, x, this.y + size, { size, bold, color });
+      this.y += gap;
+    }
+  }
+  band(title, need = 60) {
+    this.room(need);
+    this.doc.rect(this.left, this.y, this.right - this.left, 20, this.pale);
+    this.doc.text(title, this.left + 8, this.y + 14, { bold: true });
+    this.y += 26;
+  }
+  footer(text, color) {
+    const { doc } = this, count = doc.pages.length;
+    doc.pages.forEach((ops, i) => {
+      doc.ops = ops;
+      if (count > 1) doc.text(`Page ${i + 1} of ${count}`, this.right, 764, { size: 8.5, color, align: 'right' });
+      if (text) doc.text(text, this.left, 764, { size: 8.5, color });
+    });
   }
 }

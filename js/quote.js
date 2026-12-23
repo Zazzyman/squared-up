@@ -65,7 +65,10 @@ function rawLines(job) {
     if (x.moistOn) add('x:moist', 'lab', 'Concrete moisture tests', [['test', testCount(job)], ['flat', 1]], 'moist');
     for (const a of x.after || []) add(`x:ah:${a.id}`, 'lab', a.name || 'After-hours labor', [['hour', num(a.people) * num(a.hours)], ['flat', 1]], 'afterhours', a.when);
   }
-  for (const c of job.custom || []) add(`c:${c.id}`, c.cls === 'mat' ? 'mat' : 'lab', c.name || 'Other', [[c.unit || 'flat', !c.unit || c.unit === 'flat' ? 1 : num(c.qty)]], `custom/${c.name}`);
+  for (const c of job.custom || []) {
+    add(`c:${c.id}`, c.cls === 'mat' ? 'mat' : 'lab', c.name || 'Other', [[c.unit || 'flat', !c.unit || c.unit === 'flat' ? 1 : num(c.qty)]], `custom/${c.name}`);
+    if (c.change) out.at(-1).change = true;
+  }
   return out;
 }
 
@@ -103,3 +106,19 @@ export function quoteTotals(job, lines = quoteLines(job)) {
 
 export const money = (c) =>
   `$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/* ---------- approval, payments and the invoice ---------- */
+
+export function payState(job, total = quoteTotals(job).total) {
+  const paid = (job.payments || []).reduce((t, p) => t + cents(num(p.amount)), 0);
+  return { total, paid, due: Math.max(0, total - paid), over: Math.max(0, paid - total) };
+}
+
+// Everything the customer agrees to. If any of it changes later, the signature no longer applies to the new version.
+export function agreed(job) {
+  const q = job.quote || {}, t = quoteTotals(job);
+  return JSON.stringify([
+    quoteLines(job).filter((l) => l.state !== 'off').map((l) => [l.label, l.detail, l.unit, l.qty, l.state, l.sell]),
+    t.total, t.deposit, q.scope || '', q.terms || '',
+  ]);
+}

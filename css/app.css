@@ -148,8 +148,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 .tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .sect { font: 700 1.22rem/1.2 var(--num); margin-top: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .sect small { font: 600 .95rem/1.2 var(--body); color: var(--muted); }
+/* things to tick off */
+.tick .mark { width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--muted); display: grid; place-items: center; flex: none; color: transparent; }
+.tick .mark svg { width: 20px; height: 20px; stroke-width: 3.5; }
+.tick[aria-checked=true] .mark { background: var(--ok); border-color: var(--ok); color: var(--card); }
+.tick[aria-checked=true] b { color: var(--muted); }
+.tick strong { display: block; color: var(--ink); font-size: 1rem; } .tick .need { display: block; margin-top: 3px; }
+.card .tap { background: var(--well); padding: 10px 14px; min-height: 56px; } .card .row > .tap { flex: 1; min-width: 0; }
+.span { grid-column: 1 / -1; }
+.price { width: 118px; flex: none; }
+.plain { white-space: pre-line; overflow-wrap: anywhere; }
+.pad { width: 100%; aspect-ratio: 2; background: #fff; border: 1.5px solid var(--line); border-radius: 11px; touch-action: none; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.res small.sub { display: block; font-size: .88rem; }
 .empty { text-align: center; padding: 34px 20px; display: grid; gap: 8px; justify-items: center; color: var(--muted); }
 .empty b { color: var(--ink); font: 700 1.35rem/1.2 var(--num); }
+.late { visibility: hidden; animation: late 0s 5s forwards; } /* only seen when opening takes too long */
+@keyframes late { to { visibility: visible; } }
 
 /* results */
 .res { display: grid; gap: 0; }
@@ -186,7 +200,7 @@ dialog h2 { font: 700 1.4rem/1.2 var(--num); }
 .pick:active { border-color: var(--chalk); }
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--dock, 90px) + 12px); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 #toast div { background: var(--ink); color: var(--slab); padding: 12px 16px; border-radius: 12px; font-weight: 600; max-width: 520px; pointer-events: auto; display: flex; gap: 14px; align-items: center; }
-#toast button { background: none; border: 0; font-weight: 750; text-decoration: underline; padding: 6px; color: inherit; }
+#toast button { background: none; border: 0; font-weight: 750; text-decoration: underline; padding: 6px 10px; margin: -8px -8px -8px 0; min-height: 48px; color: inherit; }
 
 /* quote */
 .ql { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }

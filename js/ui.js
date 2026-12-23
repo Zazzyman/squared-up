@@ -1,6 +1,6 @@
 // Shared screen pieces. All text goes in as text, never as HTML.
 
-import { addPhotos, photoUrl, removePhoto } from './state.js';
+import { addPhotos, photoFile, photoUrl, removePhoto } from './state.js';
 
 export function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -29,7 +29,7 @@ const ICONS = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', share: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', undo: 'M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4',
   pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4', phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2',
-  check: 'M5 13l4 4L19 7', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
+  check: 'M5 13l4 4L19 7', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chat: 'M4 5h16v11H10l-5 4v-4H4z', pen: 'M4 20l1-4L16 5l3 3L8 19zM13 8l3 3', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
 };
 export const icon = (n) => s('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[n] }));
 
@@ -105,6 +105,64 @@ export const rows = (list) => h('dl', { class: 'res' }, list.filter(Boolean).map
 export const n = (x, places = 1) => x.toLocaleString('en-US', { maximumFractionDigits: places });
 export const tape = (list) => live(() => h('dl', {}, list().map(([v, u]) => h('div', {}, h('dt', {}, u), h('dd', {}, v)))), 'div', 'tape');
 
+// A big row to tick off. The whole row is the button.
+export const tick = (done, title, sub, onclick) => h('button', { type: 'button', class: 'tap tick', role: 'checkbox', 'aria-checked': String(!!done), onclick },
+  h('span', { class: 'mark' }, icon('check')), h('span', { class: 'grow' }, h('b', {}, title), sub && h('span', { class: 'sub' }, sub)));
+
+// Takes one thing out of a list right away and offers to put it back.
+let undoShown = false;
+export function drop(o, k, item, what) {
+  const at = o[k].indexOf(item);
+  if (at < 0) return;
+  o[k] = o[k].filter((x) => x !== item);
+  redraw();
+  toast(`${what} removed`, 'Undo', () => { o[k].splice(at, 0, item); redraw(); });
+  undoShown = true;
+}
+export const dropBtn = (o, k, item, what, label = `Remove ${what.toLowerCase()}`) => iconBtn('trash', label, () => drop(o, k, item, what), 'del');
+export function forgetUndo() { if (undoShown) document.getElementById('toast')?.replaceChildren(); undoShown = false; } // it only makes sense on the screen it happened on
+
+/* ---------- signing with a finger ---------- */
+
+export function signPad(onInk) {
+  const lines = [], W = 1000, H = 500;
+  let line = null, id = null;
+  const pad = h('canvas', { class: 'pad', role: 'img', 'aria-label': 'Sign here with a finger' });
+  const paint = () => {
+    const k = pad.width / W, g = pad.getContext('2d');
+    g.clearRect(0, 0, pad.width, pad.height);
+    Object.assign(g, { lineWidth: 7 * k, lineCap: 'round', lineJoin: 'round', strokeStyle: '#10202b' });
+    for (const l of lines) {
+      g.beginPath();
+      g.moveTo(l[0] * k, l[1] * k);
+      if (l.length === 2) g.lineTo(l[0] * k + 0.1, l[1] * k);
+      for (let i = 2; i < l.length; i += 2) g.lineTo(l[i] * k, l[i + 1] * k);
+      g.stroke();
+    }
+  };
+  const add = (e) => {
+    const r = pad.getBoundingClientRect();
+    const x = Math.round(Math.min(W, Math.max(0, ((e.clientX - r.left) / r.width) * W))), y = Math.round(Math.min(H, Math.max(0, ((e.clientY - r.top) / r.height) * H)));
+    if (line.length && Math.hypot(x - line.at(-2), y - line.at(-1)) < 4) return;
+    line.push(x, y);
+  };
+  const end = (e) => { if (e.pointerId === id) { line = null; id = null; onInk(lines); } };
+  pad.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; // a palm or second finger
+    id = e.pointerId;
+    try { pad.setPointerCapture(id); } catch { /* still draws while the finger stays on the pad */ }
+    line = [];
+    lines.push(line);
+    add(e);
+    paint();
+  });
+  pad.addEventListener('pointermove', (e) => { if (line && e.pointerId === id) { (e.getCoalescedEvents?.() || []).concat(e).forEach(add); paint(); } });
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', end);
+  new ResizeObserver(() => { const w = Math.round(pad.clientWidth * (devicePixelRatio || 1)); if (w && w !== pad.width) { pad.width = w; pad.height = Math.round((w * H) / W); paint(); } }).observe(pad);
+  return { pad, clear() { lines.length = 0; paint(); onInk(lines); }, ink: () => ({ w: W, h: H, lines: structuredClone(lines) }), empty: () => !lines.some((l) => l.length > 4) };
+}
+
 /* ---------- sheets and messages ---------- */
 
 export function sheet(title, make) {
@@ -131,6 +189,7 @@ let toastTimer;
 export function toast(message, action, run, keep) {
   let t = document.getElementById('toast');
   if (!t) { t = h('div', { id: 'toast', role: 'status' }); document.body.append(t); }
+  undoShown = false;
   t.replaceChildren(h('div', {}, message, action && h('button', { type: 'button', onclick: () => { t.replaceChildren(); run(); } }, action)));
   clearTimeout(toastTimer);
   if (!keep) toastTimer = setTimeout(() => t.replaceChildren(), action ? 7000 : 3500);
@@ -161,7 +220,7 @@ export function photoGrid(list, label) {
   const view = (id, i) => sheet(`${label} photo ${i + 1}`, (close) => {
     const img = h('img', { alt: '' });
     photoUrl(id).then((u) => { if (u) img.src = u; });
-    return [h('div', { class: 'full' }, img), btn('Delete photo', async () => {
+    return [h('div', { class: 'full' }, img), btn('Share or save photo', () => handPhotos([id], label), 'wide', 'share'), btn('Delete photo', async () => {
       close();
       if (await ask('Delete this photo?', 'This cannot be undone.', 'Delete photo')) { await removePhoto(id, list); changed(); draw(); }
     }, 'bad wide', 'trash')];
@@ -169,14 +228,29 @@ export function photoGrid(list, label) {
   draw();
   return box;
 }
+// Reads the pictures first, since the phone only opens its share screen right after a tap.
+export function handPhotos(ids, label) {
+  toast('Getting the photos ready…', null, null, true);
+  Promise.all(ids.map((id, i) => photoFile(id, `${safeName(label)}-${i + 1}.jpg`))).then((list) => {
+    const files = list.filter(Boolean);
+    toast('');
+    document.getElementById('toast').replaceChildren();
+    if (!files.length) { toast('Those photos could not be read.'); return; }
+    sheet(files.length === 1 ? 'Photo is ready' : `${files.length} photos are ready`, (close) => [
+      note('Photos leave without the location the camera saved in them.'),
+      btn(canShare(...files) ? 'Share or save' : 'Save to downloads', async () => { const r = canShare(...files) ? await hand(...files) : await files.reduce((p, f) => p.then(() => hand(f)), Promise.resolve()); if (r !== 'cancelled') close(); }, 'main wide', 'share')]);
+  }).catch(() => toast('Those photos could not be read.'));
+}
 
 /* ---------- handing over a file ---------- */
 
-export const canShare = (file) => { try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; } };
-export async function hand(file) {
-  if (canShare(file)) {
-    try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
+export const safeName = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'job';
+export const canShare = (...files) => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+export async function hand(...files) {
+  if (canShare(...files)) {
+    try { await navigator.share({ files }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
   }
+  const [file] = files;
   const url = URL.createObjectURL(file);
   const a = h('a', { href: url, download: file.name });
   document.body.append(a);

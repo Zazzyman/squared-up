@@ -1,13 +1,15 @@
 // Materials, extras for each job type, and the quote.
 
-import { KINDS, KIND_ORDER, PATTERNS, dim, ftIn, inches, isBlank, jobTotals, materialResult, moistureStatus, patternWaste, roomGeo, runDir, testsNeeded, trimResult } from './calc.js';
+import { KINDS, KIND_ORDER, PATTERNS, cutGroups, dim, ftIn, inches, isBlank, jobTotals, materialResult, moistureStatus, patternWaste, roomGeo, roomQty, runDir, testsNeeded, trimResult, trimRooms } from './calc.js';
+import { METHODS } from './job-pdf.js';
 import { UNITS, UNIT_ONE, materialName, money, quoteLines, quoteTotals, tearSqft } from './quote.js';
-import { amountText, qtyText, quotePdf, quoteText } from './quote-pdf.js';
+import { qtyText, roomLabel } from './quote-pdf.js';
 import { roomSketch, shelfSketch } from './sketch.js';
-import { S, newMaterial, save, today } from './state.js';
-import { fromB64, uid } from './store.js';
-import { ask, btn, canShare, card, changed, dims, field, h, hand, icon, iconBtn, live, msg, n, nav, note, numInput, number, pickList, redraw, refresh, rows, seg, sheet, tape, text, toast, toggle } from './ui.js';
+import { S, newMaterial, reuse, save, today, usedBefore } from './state.js';
+import { uid } from './store.js';
+import { ask, btn, card, changed, dims, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, pickList, redraw, refresh, rows, seg, sheet, tape, text, toggle } from './ui.js';
 import { jobTape } from './views-jobs.js';
+import { sendMoisture, sendQuote, sendSheet } from './views-send.js';
 
 const plural = (c, one, many = `${one}s`) => `${n(c, 2)} ${c === 1 ? one : many}`;
 
@@ -35,29 +37,56 @@ export function viewMaterials(j) {
       })),
       j.trims.map((t) => trimCard(j, t)),
       card(j.trims.length ? 'More trim' : 'Trim', h('div', { class: 'chips' }, (j.type === 'commercial' ? ['Cove base', 'Rubber base', 'Baseboard'] : ['Quarter round', 'Baseboard', 'Shoe molding'])
-        .map((name) => btn(name, () => { j.trims.push(newTrim(name)); redraw(); }, '', 'plus')))),
+        .map((name) => btn(name, () => { j.trims.push(newTrim(j, name)); redraw(); }, '', 'plus')))),
+      j.materials.length > 0 && card('For the supplier and the crew', note('What to order, and a job sheet with rooms, sketches and cuts. No prices on either.'),
+        h('div', { class: 'two' }, h('a', { class: 'btn', href: `#/job/${j.id}/materials/order` }, icon('check'), 'Order list'), btn('Job sheet', () => sendSheet(j), '', 'share'))),
     ],
     tape: jobTape(j),
-    action: [btn('Add material', () => sheet('What are you laying?', (close) => h('div', { class: 'seg grid2' }, KIND_ORDER[j.type].map((k) => h('button', { type: 'button', onclick: () => {
-      const m = newMaterial(k, KINDS[k], j.type);
-      const first = !j.materials.length;
-      j.materials.push(m);
-      j.rooms.forEach((r) => { if (first || !j.materials.some((x) => x.id === r.matId)) r.matId = m.id; });
-      close();
-      changed();
-      nav.go(`#/job/${j.id}/materials/${m.id}`);
-    } }, KINDS[k].name)))), 'main', 'plus')],
+    action: [btn('Add material', () => pickMaterial(j), 'main', 'plus')],
   };
 }
 
-export const newTrim = (name) => {
-  const base = /cove|rubber/i.test(name);
-  return { id: uid(), name, waste: '10', pack: base ? '120' : '', tube: base ? '50' : '', manual: '' };
+function pickMaterial(j) {
+  const add = (m, close) => {
+    const first = !j.materials.length;
+    j.materials.push(m);
+    j.rooms.forEach((r) => { if (first || !j.materials.some((x) => x.id === r.matId)) r.matId = m.id; });
+    close();
+    changed();
+    nav.go(`#/job/${j.id}/materials/${m.id}`);
+  };
+  const before = usedBefore(j);
+  sheet('What are you laying?', (close) => [
+    h('div', { class: 'seg grid2' }, KIND_ORDER[j.type].map((k) => h('button', { type: 'button', onclick: () => add(newMaterial(k, KINDS[k], j.type), close) }, KINDS[k].name))),
+    before.length > 0 && [h('h2', { class: 'sect' }, 'Used on other jobs'), h('div', { class: 'stack' }, before.map((m) => h('button', { type: 'button', class: 'tap', onclick: () => add(reuse(m), close) },
+      h('span', { class: 'grow' }, h('b', {}, materialName(m)), h('span', { class: 'sub' }, KINDS[m.kind].roll ? `${ftIn(inches(m.rollWid))} roll` : m.box ? `${m.box} sq ft per box` : 'No box size')), icon('plus')))), note('Brings its box size, waste, pad and adhesive along. Check them against the new label.')]]);
+}
+
+export const newTrim = (j, name) => {
+  const base = /cove|rubber/i.test(name), carpet = new Set(j.materials.filter((m) => m.kind === 'carpet').map((m) => m.id));
+  // Quarter round and shoe hide the gap at a hard floor, so carpeted rooms start out left off.
+  const skip = /quarter|shoe/i.test(name) ? j.rooms.filter((r) => carpet.has(r.matId)).map((r) => r.id) : [];
+  return { id: uid(), name, waste: '10', pack: base ? '120' : '', tube: base ? '50' : '', manual: '', skip };
 };
 
+function trimRoomsButton(j, t) {
+  const all = j.rooms.filter((r) => r.kind !== 'stairs');
+  if (all.length < 2) return null;
+  const on = trimRooms(t, j).length;
+  return [btn(on === all.length ? `In all ${on} rooms` : `In ${on} of ${all.length} rooms`, () => sheet(`Where does the ${t.name.toLowerCase()} go?`, () => h('div', { class: 'chips' }, all.map((r) => {
+    const chip = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!t.skip.includes(r.id)), onclick: () => {
+      t.skip = t.skip.includes(r.id) ? t.skip.filter((x) => x !== r.id) : [...t.skip, r.id];
+      chip.setAttribute('aria-pressed', String(!t.skip.includes(r.id)));
+      redraw();
+    } }, roomLabel(r));
+    return chip;
+  }))), 'quiet wide'), !isBlank(t.manual) && note('A typed length is in use, so the rooms are not counted.')];
+}
+
 function trimCard(j, t) {
-  return card(null, h('div', { class: 'row' }, h('h2', { class: 'h grow' }, t.name), iconBtn('trash', `Remove ${t.name}`, () => { j.trims = j.trims.filter((x) => x !== t); redraw(); }, 'del')),
+  return card(null, h('div', { class: 'row' }, h('h2', { class: 'h grow' }, t.name), dropBtn(j, 'trims', t, t.name, `Remove ${t.name}`)),
     live(() => { const r = trimResult(t, j); return rows([['Order', `${n(r.want)} ft`, true], r.packs > 0 && ['Cartons or pieces', String(r.packs)], r.tubes > 0 && ['Adhesive tubes', String(r.tubes)], ['Walls, minus openings', `${n(r.measured)} ft`]]); }),
+    trimRoomsButton(j, t),
     h('div', { class: 'two' }, number(t, 'waste', 'Waste', { unit: '%' }), number(t, 'pack', 'Feet per carton or piece', { unit: 'ft' }), number(t, 'tube', 'Feet per tube', { unit: 'ft' }), number(t, 'manual', 'Or type the length', { unit: 'ft' })),
     /cove|rubber/i.test(t.name) && note('120 ft is a carton of thirty 4 ft pieces, or one coil. 50 ft per 30 oz tube is the low end for 4 in. base.'));
 }
@@ -75,7 +104,7 @@ export function viewMaterial(j, m) {
   const roomChip = (r) => {
     const other = j.materials.find((x) => x.id === r.matId && x !== m);
     return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(r.matId === m.id), onclick: () => { r.matId = r.matId === m.id ? '' : m.id; redraw(); } },
-      r.name || (r.kind === 'stairs' ? 'Stairs' : 'Room'), other && h('small', {}, `now ${KINDS[other.kind].name}`));
+      roomLabel(r), other && h('small', {}, `now ${KINDS[other.kind].name}`));
   };
   return {
     title: kind.name, back,
@@ -139,18 +168,6 @@ function rollFields(m) {
   ];
 }
 
-// Cuts that are exactly alike are listed once.
-function cutGroups(shelves) {
-  const out = [];
-  shelves.forEach((shelf, i) => {
-    const parts = {};
-    for (const q of shelf.cols.flatMap((c) => c.items)) { const k = `${q.label}: ${ftIn(q.w)} x ${ftIn(q.l)}`; parts[k] = (parts[k] || 0) + 1; }
-    const what = Object.entries(parts).map(([k, c]) => (c > 1 ? `${k} (${c})` : k)).join('; ');
-    if (out.at(-1)?.what === what) out.at(-1).to = i + 1; else out.push({ shelf, what, from: i + 1, to: i + 1 });
-  });
-  return out;
-}
-
 function seamCards(j, m) {
   const res = materialResult(m, j), p = res.plan;
   if (!res.netSqft) return null;
@@ -160,7 +177,7 @@ function seamCards(j, m) {
       const c = p.perRoom[r.id], dir = runDir(r);
       const pick = (v) => { r.run = v; changed(); };
       return h('section', { class: 'card' }, h('h2', {}, r.name || 'Room'), roomSketch(r, c),
-        h('p', {}, c.seamIn ? `Seams: ${n(c.seamIn / 12)} ft` : 'No seams', c.crossIn ? ` plus ${n(c.crossIn / 12)} ft cross seams` : ''),
+        h('p', {}, c.seamIn ? `Seams: ${n(c.seamIn / 12)} ft` : 'No seams', c.crossIn ? ` plus ${n(c.crossIn / 12)} ft cross seams` : '', c.seamIn && roomQty(r) > 1 ? ' in each room' : ''),
         seg('Run the roll', [['len', 'Along the length'], ['wid', 'Along the width']], dir, pick),
         c.saveSqyd > 0.05 && h('div', { class: 'msg ok' }, `Running it the other way saves ${n(c.saveSqyd)} sq yd, with ${c.otherSeamLF ? `${n(c.otherSeamLF)} ft of seam` : 'no seam'}.`));
     }),
@@ -189,7 +206,7 @@ function adhCard(m) {
 function transCard(m, kind) {
   return card('Transitions',
     m.trans.map((t) => h('div', { class: 'stack' }, pickList(t, 'kind', 'Type', TRANS.map((x) => [x, x])), dims(t, 'len', 'Length of each'),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, number(t, 'count', 'How many', { whole: true })), iconBtn('trash', 'Remove transition', () => { m.trans = m.trans.filter((x) => x !== t); redraw(); }, 'del')), h('hr'))),
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, number(t, 'count', 'How many', { whole: true })), dropBtn(m, 'trans', t, 'Transition')), h('hr'))),
     btn('Add transition', () => { m.trans.push({ id: uid(), kind: 'T-mold', len: dim(), count: '1' }); redraw(); }, '', 'plus'),
     (m.trans.length > 0 || !kind.roll) && dims(m, 'stick', 'Length of one full piece', kind.roll ? null : 'Stair nose is added by itself when this covers stairs.'));
 }
@@ -199,7 +216,7 @@ function transCard(m, kind) {
 export function viewExtras(j) {
   return j.type === 'commercial' ? commercial(j) : residential(j);
 }
-const remove = (o, k, item, label) => iconBtn('trash', `Remove ${label}`, () => { o[k] = o[k].filter((x) => x !== item); redraw(); }, 'del');
+const remove = (o, k, item, what) => dropBtn(o, k, item, what);
 
 function residential(j) {
   const x = j.extras;
@@ -215,14 +232,13 @@ function residential(j) {
         ['Sheet vinyl', 'Vinyl tile', 'Tile and thinset'].includes(x.tearWhat) && msg('warn', 'Older vinyl, tile and black glue can contain asbestos. If you are not sure, have it tested before you cut, sand or scrape.'),
         toggle(x, 'haulOn', 'Haul away and disposal', null, again), x.haulOn && number(x, 'haulLoads', 'Loads', { whole: true })]),
       card('Stairs', stairs.length ? h('div', { class: 'stack' }, stairs.map((r) => h('a', { class: 'btn quiet', href: `#/job/${j.id}/measure/${r.id}` }, `${r.name || 'Stairs'}: ${roomGeo(r).steps} steps`))) : note('Add stairs on the Measure tab. They get their own labor line on the quote.')),
-      qr ? trimCard(j, qr) : card('Quarter round', live(() => note(`${n(jobTotals(j).baseLF)} ft of wall after door openings.`)), btn('Add quarter round', () => { j.trims.push(newTrim('Quarter round')); redraw(); }, '', 'plus')),
+      qr ? trimCard(j, qr) : card('Quarter round', live(() => note(`${n(jobTotals(j).baseLF)} ft of wall after door openings.`)), btn('Add quarter round', () => { j.trims.push(newTrim(j, 'Quarter round')); redraw(); }, '', 'plus')),
     ],
     action: [btn('Go to quote', () => nav.go(`#/job/${j.id}/quote`), 'main', 'dollar')],
   };
 }
 
 const PREP = [['Grind', 'lab', 'sqft'], ['Remove old adhesive', 'lab', 'sqft'], ['Skim coat', 'lab', 'sqft'], ['Self-leveler', 'mat', 'bag'], ['Patch and crack fill', 'lab', 'flat'], ['Primer', 'mat', 'each'], ['Moisture barrier', 'mat', 'sqft']];
-const METHODS = { rh: ['RH probe (ASTM F2170)', '% RH'], cacl: ['Calcium chloride (ASTM F1869)', 'lb'], ph: ['Surface pH (ASTM F710)', 'pH'], meter: ['Handheld meter', '%'] };
 
 function commercial(j) {
   const x = j.extras;
@@ -232,7 +248,7 @@ function commercial(j) {
     title: 'Extras',
     body: [
       cove.length ? cove.map((t) => [trimCard(j, t), j.areas.length > 0 && card(`${t.name} by area`, live(() => rows([...j.areas, { id: '', name: 'No area' }].map((a) => [a.name || 'Unnamed area', jobTotals(j, a.id).baseLF]).filter(([, v]) => v).map(([a, v]) => [a, `${n(v)} ft`]))))])
-        : card('Cove base', btn('Add cove base', () => { j.trims.push(newTrim('Cove base')); redraw(); }, '', 'plus')),
+        : card('Cove base', btn('Add cove base', () => { j.trims.push(newTrim(j, 'Cove base')); redraw(); }, '', 'plus')),
       card('Moisture tests',
         field('Concrete to test', numInput(x, 'slab', { unit: 'sq ft', ph: n(jobTotals(j).sqft) }), 'Leave blank to use everything you measured.'),
         live(() => { const need = testsNeeded(slab()), have = j.moisture.length; return need > 0 && msg(have >= need ? 'ok' : 'warn', `${need} tests needed for ${n(slab(), 0)} sq ft. ${have} logged.`); }),
@@ -241,20 +257,21 @@ function commercial(j) {
       j.moisture.map((e, i) => {
         const [, unit] = METHODS[e.method] || METHODS.rh;
         return card(null,
-          h('div', { class: 'row' }, h('h2', { class: 'h grow' }, `Test ${i + 1}`), live(() => { const st = moistureStatus(e); return h('span', { class: `tag ${st}` }, st === 'pass' ? 'Pass' : st === 'fail' ? 'Over the limit' : 'Not judged yet'); }), remove(j, 'moisture', e, `test ${i + 1}`)),
+          h('div', { class: 'row' }, h('h2', { class: 'h grow' }, `Test ${i + 1}`), live(() => { const st = moistureStatus(e); return h('span', { class: `tag ${st}` }, st === 'pass' ? 'Pass' : st === 'fail' ? 'Over the limit' : 'Not judged yet'); }), remove(j, 'moisture', e, `Test ${i + 1}`)),
           h('div', { class: 'two' }, field('Date', h('input', { type: 'date', value: e.date || '', onchange: (v) => { e.date = v.target.value; changed(); } })), text(e, 'place', 'Where', { ph: 'Room or grid' })),
           field('Test', h('select', { onchange: (v) => { e.method = v.target.value; redraw(); } }, Object.entries(METHODS).map(([k, [t]]) => h('option', { value: k, selected: k === e.method }, t)))),
           h('div', { class: 'two' }, number(e, 'value', 'Reading', { unit }), number(e, 'limit', 'Highest allowed', { unit }), number(e, 'temp', 'Air temp', { unit: '°F' }), number(e, 'humid', 'Room humidity', { unit: '%' })),
           text(e, 'note', 'Notes'));
       }),
       btn('Log a moisture test', () => { const last = j.moisture.at(-1); j.moisture.push({ id: uid(), date: today(), place: '', method: last?.method || 'rh', value: '', limit: last?.limit || '', temp: '', humid: '', note: '' }); redraw(); }, 'wide', 'plus'),
+      j.moisture.length > 0 && btn('Share the moisture log', () => sendMoisture(j), 'quiet wide', 'share'),
       card('Floor prep',
-        x.prep.map((p) => h('div', { class: 'stack' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, text(p, 'name', 'Work or product')), remove(x, 'prep', p, p.name)),
+        x.prep.map((p) => h('div', { class: 'stack' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, text(p, 'name', 'Work or product')), remove(x, 'prep', p, p.name || 'Prep')),
           h('div', { class: 'two' }, pickList(p, 'unit', 'Priced by', ['sqft', 'lf', 'bag', 'hour', 'each', 'flat'].map((u) => [u, UNITS[u]]), redraw), p.unit !== 'flat' && number(p, 'qty', 'How much')),
           seg('Counts as', [['lab', 'Labor'], ['mat', 'Material']], p.cls, (v) => { p.cls = v; redraw(); }), h('hr'))),
         h('div', { class: 'chips' }, PREP.map(([name, cls, unit]) => h('button', { type: 'button', class: 'chip', onclick: () => { x.prep.push({ id: uid(), name, cls, unit, qty: unit === 'sqft' ? String(Math.round(jobTotals(j).sqft) || '') : '' }); redraw(); } }, `+ ${name}`)))),
       card('After-hours labor',
-        x.after.map((a) => h('div', { class: 'stack' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, text(a, 'when', 'When', { ph: 'Nights, 6 pm to 2 am' })), remove(x, 'after', a, 'shift')),
+        x.after.map((a) => h('div', { class: 'stack' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, text(a, 'when', 'When', { ph: 'Nights, 6 pm to 2 am' })), remove(x, 'after', a, 'Shift')),
           h('div', { class: 'two' }, number(a, 'people', 'People', { whole: true }), number(a, 'hours', 'Hours each')), live(() => note(`${n((Number(a.people) || 0) * (Number(a.hours) || 0))} labor hours`)), h('hr'))),
         btn('Add after-hours work', () => { x.after.push({ id: uid(), name: 'After-hours labor', when: '', people: '', hours: '' }); redraw(); }, '', 'plus')),
     ],
@@ -267,9 +284,13 @@ function commercial(j) {
 function priceLine(j, l) {
   const p = (j.prices[l.key] ||= { price: '', unit: l.unit });
   if (p.unit !== l.unit) Object.assign(p, { unit: l.unit, price: '' }); // that way of pricing is gone, so ask again
-  const bookKey = `${l.book}|${l.unit}`, last = S.book.prices[bookKey];
-  const remember = () => { if (!isBlank(p.price)) { S.book.prices[bookKey] = { price: p.price, label: `${l.label}, ${per(l.unit)}` }; save('meta', S.book); } refresh(); };
+  const last = S.book.prices[`${l.book}|${l.unit}`];
   const now = () => quoteLines(j).find((x) => x.key === l.key) || l;
+  const remember = () => { // under the name it has now, and not at all while it has none
+    const c = now();
+    if (!isBlank(p.price) && c.book !== 'custom/') { S.book.prices[`${c.book}|${l.unit}`] = { price: p.price, label: `${c.label}, ${per(l.unit)}` }; save('meta', S.book); }
+    refresh();
+  };
   const mode = p.off ? '#off' : p.incl ? '#incl' : '';
   const how = (e) => {
     const v = e.target.value;
@@ -279,7 +300,7 @@ function priceLine(j, l) {
     redraw();
   };
   return h('div', { class: `ql ${p.off ? 'off' : ''}` },
-    h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'name' }, l.label), live(() => qtyText(now()) || 'Flat price', 'div', 'note')),
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, live(() => now().label, 'div', 'name'), live(() => qtyText(now()) || 'Flat price', 'div', 'note')),
       live(() => { const c = now(); return c.state === 'missing' ? h('span', { class: 'amt need' }, isBlank(p.price) ? 'Needs a price' : 'Needs a quantity') : h('span', { class: 'amt' }, c.state === 'off' ? 'Left off' : c.state === 'included' ? 'Included' : money(c.sell)); })),
     h('div', { class: mode ? '' : 'in3' },
       !mode && h('span', { class: 'suf pre' }, numInput(p, 'price', { label: `Your price for ${l.label}`, after: remember }), h('span', { 'aria-hidden': 'true' }, '$')),
@@ -288,6 +309,13 @@ function priceLine(j, l) {
     !mode && isBlank(p.price) && last && h('button', { type: 'button', class: 'chip', onclick: () => { p.price = last.price; redraw(); } }, `Use your last price, $${last.price}`));
 }
 const per = (u) => (u === 'flat' ? 'flat price' : u === 'each' ? 'each' : `per ${UNIT_ONE[u]}`);
+
+const OTHER = {
+  residential: ['Subfloor repair', 'Leveling', 'Pull and reset toilet', 'Move appliances', 'Trim doors', 'Trip charge'],
+  commercial: ['Trip charge', 'Delivery', 'Protect finished floor', 'Dumpster', 'Move furniture'],
+};
+// Once a quote is signed, anything added is most likely a change order.
+function addCharge(j, name) { j.custom.push({ id: uid(), name, cls: 'lab', unit: 'flat', qty: '', change: j.approvals.length > 0 }); redraw(); }
 
 export function viewQuote(j) {
   const q = j.quote, lines = quoteLines(j);
@@ -299,10 +327,12 @@ export function viewQuote(j) {
       !lines.length && h('div', { class: 'empty' }, icon('dollar'), h('b', {}, 'Nothing to price yet'), 'Measure a room and pick its flooring, and the lines show up here.'),
       group('mat', 'Materials'), group('lab', 'Labor'),
       card('Other charges', j.custom.map((c) => { const l = custom.find((x) => x.key === `c:${c.id}`); return h('div', { class: 'stack' },
-        h('div', { class: 'row' }, h('div', { class: 'grow' }, text(c, 'name', 'What for')), iconBtn('trash', 'Remove charge', () => { j.custom = j.custom.filter((x) => x !== c); redraw(); }, 'del')),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, text(c, 'name', 'What for')), dropBtn(j, 'custom', c, 'Charge')),
         seg('Counts as', [['lab', 'Labor'], ['mat', 'Material']], c.cls, (v) => { c.cls = v; redraw(); }),
-        h('div', { class: 'two' }, pickList(c, 'unit', 'Priced by', ['flat', 'each', 'hour', 'sqft', 'lf'].map((u) => [u, UNITS[u]]), redraw), c.unit !== 'flat' && number(c, 'qty', 'How many')), l && priceLine(j, l), h('hr')); }),
-      btn('Add a charge', () => { j.custom.push({ id: uid(), name: '', cls: 'lab', unit: 'flat', qty: '' }); redraw(); }, '', 'plus')),
+        h('div', { class: 'two' }, pickList(c, 'unit', 'Priced by', ['flat', 'each', 'hour', 'sqft', 'lf'].map((u) => [u, UNITS[u]]), redraw), c.unit !== 'flat' && number(c, 'qty', 'How many')),
+        l && priceLine(j, l), toggle(c, 'change', 'Change after the first quote', 'Listed under its own heading', redraw), h('hr')); }),
+        h('div', { class: 'chips scroll' }, OTHER[j.type].map((t) => h('button', { type: 'button', class: 'chip', onclick: () => addCharge(j, t) }, `+ ${t}`))),
+        btn('Something else', () => addCharge(j, ''), '', 'plus')),
       card('Markup, tax and deposit',
         h('div', { class: 'two' }, number(q, 'markup', 'Markup', { unit: '%' }), pickList(q, 'markupOn', 'Applies to', [['mat', 'Materials'], ['all', 'Everything']])),
         h('div', { class: 'two' }, number(q, 'tax', 'Sales tax', { unit: '%' }), pickList(q, 'taxOn', 'Charged on', [['mat', 'Materials'], ['all', 'Everything'], ['none', 'Nothing']])),
@@ -316,26 +346,6 @@ export function viewQuote(j) {
         toggle(q, 'showRooms', 'Add room measurements'), !S.settings.biz.name && h('a', { class: 'btn', href: '#/settings' }, 'Add your business name and logo')),
     ],
     tape: tape(() => { const t = quoteTotals(j); return [[money(t.total), t.missing.length ? 'so far' : 'total'], t.missing.length ? [String(t.missing.length), 'need a price'] : t.deposit ? [money(t.deposit), 'deposit'] : ['', '']].filter(([a]) => a); }),
-    action: [btn('Send or save quote', () => sendQuote(j), 'main', 'share')],
+    action: [btn('Send quote', () => sendQuote(j), 'main', 'share'), btn(j.approvals.length || j.payments.length ? 'Payments' : 'Sign and pay', () => nav.go(`#/job/${j.id}/quote/paid`), '', 'pen')],
   };
-}
-
-async function sendQuote(j) {
-  const t = quoteTotals(j);
-  if (!quoteLines(j).some((l) => l.state !== 'off')) { toast('Nothing to quote yet. Add a room and its flooring first.'); return; }
-  const biz = S.settings.biz;
-  let logo = null;
-  try { if (S.settings.logo) logo = { data: new Uint8Array(fromB64(S.settings.logo.b64)), w: S.settings.logo.w, h: S.settings.logo.h }; } catch { /* a damaged logo is left off */ }
-  const blob = quotePdf(j, biz, logo);
-  const safe = (j.name || 'customer').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'customer';
-  const file = new File([blob], `Quote-${j.quote.number || '1'}-${safe}.pdf`, { type: 'application/pdf' });
-  sheet('Quote is ready', (close) => [
-    t.missing.length > 0 && msg('warn', `${plural(t.missing.length, 'line')} without a price will say "To be confirmed" and are not in the total.`),
-    rows([[t.missing.length ? 'Total so far' : 'Total', money(t.total), true], ...quoteLines(j).filter((l) => l.state === 'missing').slice(0, 5).map((l) => [l.label, amountText(l)])]),
-    btn(canShare(file) ? 'Share or save the PDF' : 'Save the PDF', async () => { const r = await hand(file); if (r === 'downloaded') toast('PDF saved to your downloads'); if (r !== 'cancelled') close(); }, 'main wide', 'share'),
-    btn(navigator.share ? 'Send as a text message' : 'Copy as text', async () => {
-      const body = quoteText(j, biz);
-      try { if (navigator.share) await navigator.share({ text: body }); else { await navigator.clipboard.writeText(body); toast('Quote copied'); } close(); } catch (e) { if (e.name !== 'AbortError') toast('Could not share that. Try the PDF instead.'); }
-    }, 'wide'),
-  ]);
 }

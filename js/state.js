@@ -8,6 +8,7 @@ export const S = {
   settings: { id: 'settings', biz: {}, next: 1 },
   book: { id: 'book', prices: {} },
   live: { id: 'live', cfg: null, events: [] },
+  tools: { id: 'tools' }, // what was last typed on the Tools screens
   backup: { id: 'backup', at: 0, changes: 0 },
 };
 
@@ -18,7 +19,7 @@ export async function load() {
   const [jobs, matches, meta] = await Promise.all([all('jobs'), all('matches'), all('meta')]);
   S.jobs = jobs.map(tidyJob);
   S.matches = matches;
-  for (const m of meta) if (['settings', 'book', 'live', 'backup'].includes(m.id)) S[m.id] = { ...S[m.id], ...m };
+  for (const m of meta) if (['settings', 'book', 'live', 'backup', 'tools'].includes(m.id)) S[m.id] = { ...S[m.id], ...m };
   S.settings.biz ||= {};
   S.book.prices ||= {};
 }
@@ -75,6 +76,34 @@ export function newMaterial(kind, info, type) {
   };
 }
 
+// Flooring he has set up on earlier jobs, newest first, so box sizes and coverage are typed once.
+export function usedBefore(j, limit = 6) {
+  const seen = new Set(j.materials.map((m) => `${m.kind}/${m.name}/${m.box}`)), out = [];
+  for (const other of S.jobs.filter((x) => x !== j).sort((a, b) => b.updated - a.updated)) {
+    for (const m of other.materials) {
+      const k = `${m.kind}/${m.name}/${m.box}`;
+      if (!m.name || seen.has(k)) continue;
+      seen.add(k);
+      out.push(m);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+export const reuse = (m) => ({ ...structuredClone(m), id: uid(), trans: [] });
+
+export function copyRoom(j, r) {
+  const c = { ...structuredClone(r), id: uid(), photos: [] };
+  const [, base, no] = (r.name || (r.kind === 'stairs' ? 'Stairs' : 'Room')).match(/^(.*?)(?: (\d+))?$/s);
+  const used = new Set(j.rooms.map((x) => x.name));
+  let i = no ? Number(no) + 1 : 2; // Room 101 is followed by Room 102
+  while (used.has(`${base} ${i}`)) i++;
+  c.name = `${base} ${i}`;
+  j.rooms.splice(j.rooms.indexOf(r) + 1, 0, c);
+  for (const t of j.trims) if (t.skip.includes(r.id)) t.skip.push(c.id);
+  return c;
+}
+
 export async function removeJob(j) {
   S.jobs = S.jobs.filter((x) => x !== j);
   waiting.delete(`jobs/${j.id}`);
@@ -86,9 +115,11 @@ export async function removeJob(j) {
 export async function copyJob(j) {
   const c = tidyJob(structuredClone(j));
   const st = S.settings;
-  Object.assign(c, { id: uid(), name: `${j.name || 'Job'} (copy)`, status: 'quoted', date: '', created: Date.now(), photos: [], moisture: [] });
+  Object.assign(c, { id: uid(), name: `${j.name || 'Job'} (copy)`, status: 'quoted', date: '', dateEnd: '', created: Date.now(), photos: [], moisture: [], got: {}, payments: [], approvals: [], invoice: {} });
+  c.todo.forEach((t) => { t.done = false; });
+  c.custom = c.custom.filter((x) => !x.change); // changes belong to the job they were agreed on
   c.rooms.forEach((r) => { r.photos = []; });
-  c.quote = { ...c.quote, number: String(st.next || 1), date: today() };
+  c.quote = { ...c.quote, number: String(st.next || 1), date: today(), sent: '' };
   st.next = (Number(st.next) || 1) + 1;
   S.jobs.push(c);
   save('meta', st);
@@ -106,6 +137,10 @@ export async function photoUrl(id) {
     urls.set(id, URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })));
   }
   return urls.get(id);
+}
+export async function photoFile(id, name) {
+  const p = await get('photos', id);
+  return p && new File([p.data], name, { type: 'image/jpeg' });
 }
 export function forgetPhotoUrls() { urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); }
 export async function addPhotos(files, list) {

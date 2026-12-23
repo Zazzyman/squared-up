@@ -27,6 +27,15 @@ export function ftIn(totalInches) {
   return ft ? (whole || fr ? `${ft}' ${inch}"` : `${ft}'`) : `${inch}"`;
 }
 
+// Layout cuts are read off a tape to the nearest sixteenth.
+export function sixteenths(total, feet = true) {
+  const all = Math.round(total * 16), ft = feet ? Math.floor(all / 192) : 0, rest = all - ft * 192, whole = Math.floor(rest / 16);
+  let top = rest % 16, bottom = 16;
+  while (top && top % 2 === 0) { top /= 2; bottom /= 2; }
+  const inch = `${whole || (top ? '' : 0)}${top ? `${whole ? ' ' : ''}${top}/${bottom}` : ''}"`;
+  return ft ? (rest ? `${ft}' ${inch}` : `${ft}'`) : inch;
+}
+
 /* ---------- product types ---------- */
 
 export const KINDS = {
@@ -55,6 +64,10 @@ export const defaultTrim = (type) => (type === 'commercial' ? 3 : 6);
 
 /* ---------- rooms and stairs ---------- */
 
+// Hotel rooms, offices, apartments: measure one, then say how many are exactly alike.
+export const roomQty = (r) => Math.min(500, Math.max(1, Math.floor(num(r.qty))));
+
+// Everything here is for all of the rooms that are alike, except oneSqft.
 export function roomGeo(r) {
   if (r.kind === 'stairs') return stairGeo(r);
   const L = inches(r.len), W = inches(r.wid);
@@ -98,15 +111,17 @@ export function roomGeo(r) {
   base = Math.max(0, base - doors);
   if (!isBlank(r.baseOverride)) base = num(r.baseOverride) * 12;
   if (!L || !W) base = isBlank(r.baseOverride) ? 0 : base;
-  return { area, sqft: area / 144, sqyd: area / 1296, baseLF: base / 12, doorsLF: doors / 12, issues };
+  const q = roomQty(r);
+  return { area: area * q, sqft: (area * q) / 144, sqyd: (area * q) / 1296, baseLF: (base * q) / 12, doorsLF: (doors * q) / 12, issues, qty: q, oneSqft: area / 144 };
 }
 
 export function stairGeo(r) {
   const w = inches(r.stairWid), tread = inches(r.tread), riser = inches(r.riser);
-  const treads = Math.floor(num(r.treads)), risers = Math.floor(num(r.risers));
+  const q = roomQty(r);
+  const treads = Math.floor(num(r.treads)) * q, risers = Math.floor(num(r.risers)) * q;
   const area = w * (treads * tread + risers * riser);
   return {
-    area, sqft: area / 144, sqyd: area / 1296, baseLF: 0, doorsLF: 0, issues: [],
+    area, sqft: area / 144, sqyd: area / 1296, baseLF: 0, doorsLF: 0, issues: [], qty: q, oneSqft: area / 144 / q,
     treads, risers, steps: Math.max(treads, risers), noseLF: (treads * w) / 12,
   };
 }
@@ -195,18 +210,23 @@ function cutsFor(reg, o) {
 // Place pieces on the roll without turning them, so the pile always runs the same way.
 export function packRoll(pieces, R) {
   const shelves = [], tooWide = [];
+  let open = []; // cuts that still have a gap, so a job with hundreds of rooms stays quick
   const order = pieces.slice().sort((a, b) => b.l - a.l || b.w - a.w);
   for (const p of order) {
     if (p.w > R + EPS) { tooWide.push(p); continue; }
     let done = false;
-    for (const s of shelves) {
+    for (const s of open) {
       const col = s.cols.find((c) => p.w <= c.w + EPS && c.used + p.l <= s.l + EPS);
       if (col) { col.items.push(p); col.used += p.l; done = true; break; }
       if (s.usedW + p.w <= R + EPS) {
         s.cols.push({ w: p.w, used: p.l, items: [p] }); s.usedW += p.w; done = true; break;
       }
     }
-    if (!done) shelves.push({ l: p.l, usedW: p.w, cols: [{ w: p.w, used: p.l, items: [p] }] });
+    if (!done) {
+      const s = { l: p.l, usedW: p.w, cols: [{ w: p.w, used: p.l, items: [p] }] };
+      shelves.push(s);
+      if (p.w < R - EPS) open.push(s);
+    } else open = open.filter((s) => s.usedW < R - EPS || s.cols.some((c) => c.used < s.l - EPS));
   }
   return { shelves, tooWide, length: shelves.reduce((t, s) => t + s.l, 0) };
 }
@@ -248,11 +268,12 @@ export function rollPlan(rooms, m) {
   for (const r of rooms) {
     if (r.kind === 'stairs') { pieces.push(...stairPieces(r, o.R)); continue; }
     const dir = runDir(r);
-    const c = roomCuts(r, o, dir);
-    pieces.push(...c.pieces); tight.push(...c.tight);
-    seamIn += c.seamIn; crossIn += c.crossIn;
+    const c = roomCuts(r, o, dir), q = roomQty(r);
+    const times = (list) => Array.from({ length: q }, () => list).flat();
+    pieces.push(...times(c.pieces)); tight.push(...c.tight);
+    seamIn += c.seamIn * q; crossIn += c.crossIn * q;
     const other = roomCuts(r, o, dir === 'len' ? 'wid' : 'len');
-    const mine = packRoll(c.pieces, o.R).length, theirs = packRoll(other.pieces, o.R).length;
+    const mine = packRoll(times(c.pieces), o.R).length, theirs = packRoll(times(other.pieces), o.R).length;
     perRoom[r.id] = { ...c, saveSqyd: ((mine - theirs) * o.R) / 1296, otherSeamLF: other.seamIn / 12 };
   }
   const pack = packRoll(pieces, o.R);
@@ -273,6 +294,18 @@ export function rollPlan(rooms, m) {
     ...pack, R: o.R, pieces, tight, perRoom, cutIn, lengthIn, rolls, tooLong,
     seamLF: seamIn / 12, crossLF: crossIn / 12, orderSqft: (lengthIn * o.R) / 144, orderSqyd: (lengthIn * o.R) / 1296,
   };
+}
+
+// Cuts that are exactly alike are listed once.
+export function cutGroups(shelves) {
+  const out = [];
+  shelves.forEach((shelf, i) => {
+    const parts = {};
+    for (const q of shelf.cols.flatMap((c) => c.items)) { const k = `${q.label}: ${ftIn(q.w)} x ${ftIn(q.l)}`; parts[k] = (parts[k] || 0) + 1; }
+    const what = Object.entries(parts).map(([k, c]) => (c > 1 ? `${k} (${c})` : k)).join('; ');
+    if (out.at(-1)?.what === what) out.at(-1).to = i + 1; else out.push({ shelf, what, from: i + 1, to: i + 1 });
+  });
+  return out;
 }
 
 /* ---------- strips of trim cut from fixed-length sticks ---------- */
@@ -342,8 +375,9 @@ export function materialResult(m, job) {
 
 /* ---------- cove base, baseboard, quarter round ---------- */
 
+export const trimRooms = (t, job) => (job.rooms || []).filter((r) => r.kind !== 'stairs' && !(t.skip || []).includes(r.id));
 export function trimResult(t, job) {
-  const rooms = (job.rooms || []).filter((r) => r.kind !== 'stairs');
+  const rooms = trimRooms(t, job);
   const measured = rooms.reduce((s, r) => s + roomGeo(r).baseLF, 0);
   const lf = isBlank(t.manual) ? measured : num(t.manual);
   const want = lf * (1 + pct(t.waste));
@@ -359,7 +393,7 @@ export function jobTotals(job, areaId) {
   for (const r of rooms) {
     const g = roomGeo(r);
     t.sqft += g.sqft; t.baseLF += g.baseLF;
-    if (r.kind === 'stairs') t.steps += g.steps; else t.rooms++;
+    if (r.kind === 'stairs') t.steps += g.steps; else t.rooms += g.qty;
   }
   t.sqyd = t.sqft / 9;
   return t;
@@ -371,4 +405,37 @@ export const testsNeeded = (sqft) => (sqft > EPS ? 3 + up(Math.max(0, sqft - 100
 export function moistureStatus(entry) {
   if (isBlank(entry.value) || isBlank(entry.limit)) return 'open';
   return num(entry.value) <= num(entry.limit) + EPS ? 'pass' : 'fail';
+}
+
+/* ---------- layout helpers that need no job ---------- */
+
+// Square corners: a x a + b x b = d x d. A wall that leans out by x makes the diagonal longer.
+export function squareCheck(a, b, measured = 0) {
+  if (!a || !b) return null;
+  const diagonal = Math.hypot(a, b);
+  const out = { diagonal, off: null };
+  if (measured > 0) out.off = (measured ** 2 - a ** 2 - b ** 2) / (2 * a); // inches the b wall runs out over its length, along a
+  const small = Math.min(a, b) / 12, big = Math.max(a, b) / 12;
+  out.triangle = Math.floor(Math.min(small / 3, big / 4) + EPS); // biggest 3-4-5 triangle in whole feet that fits
+  return out;
+}
+
+// Equal cuts at both walls. Uses as few full rows as it takes to keep each cut no wider than one piece,
+// which is also what makes the cuts as wide as they can be.
+export function rowLayout(wall, piece, joint = 0, gap = 0) {
+  const across = wall - 2 * gap;
+  if (!(across > 0) || !(piece > 0)) return null;
+  if (across <= piece + EPS) return { rows: 1, full: 0, edge: across, first: gap, last: across, one: true };
+  const full = Math.max(0, up((across - 2 * piece - joint) / (piece + joint)));
+  const edge = (across - full * piece - (full + 1) * joint) / 2;
+  // And what happens when the first row goes down full width instead.
+  const n = Math.floor((across + joint) / (piece + joint) + EPS);
+  const left = across - n * (piece + joint);
+  return { rows: full + 2, full, edge, first: gap + edge + joint, last: left > EPS ? left : piece, one: false };
+}
+
+// The bag says how far it goes at one thickness. Volume does the rest.
+export function levelerBags(sqft, depth, coverSqft, coverDepth) {
+  const cuft = (sqft * depth) / 12, perBag = (coverSqft * coverDepth) / 12;
+  return { cuft, perBag, bags: perBag ? up(cuft / perBag) : 0 };
 }

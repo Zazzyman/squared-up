@@ -2,6 +2,12 @@
 
 A phone app for flooring installers: measure rooms, work out materials, and send a quote. It also keeps pickleball scores.
 
+- **Jobs:** dates, to-dos, photos, and what each customer still owes.
+- **Measure:** L-shapes, closets, cutouts, stairs, and "rooms exactly alike" for hotels and apartments.
+- **Materials:** what to order, seams and roll cuts, an order list for the supplier, and a job sheet for the crew with no prices on it.
+- **Quote:** the installer's own prices, a PDF, a signature on the screen, change orders, payments and an invoice.
+- **Tools:** add up areas, check a corner for square, plan the first and last row, and count leveler bags.
+
 It is a plain website with no build step, no account and no outside services. After the first visit it opens with no signal. Everything is saved on the phone it was typed on.
 
 ## Put it on an iPhone
@@ -22,7 +28,7 @@ python -m http.server 8000
 
 ## Change it
 
-- `js/calc.js` holds the measuring and material math, `js/quote.js` the money, `js/pickle.js` the scoring rules.
+- `js/calc.js` holds the measuring and material math, `js/quote.js` the money, `js/pickle.js` the scoring rules. `js/order.js` makes the order list, and `js/quote-pdf.js` and `js/job-pdf.js` make the PDFs.
 - `tests/index.html` runs the worked examples. The page title says PASS or FAIL.
 - After changing any file, raise `VERSION` in `sw.js` and in `js/views-settings.js`. Phones only pick up a new version when that number changes.
 

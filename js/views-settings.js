@@ -1,11 +1,12 @@
 // Business details, saved prices, backup and restore, and where the numbers come from.
 
+import { isBlank } from './calc.js';
 import { S, countChange, flush, forgetPhotoUrls, load, save, today } from './state.js';
 import { eraseAll, makeBackup, readBackup, restore, shrink, toB64 } from './store.js';
-import { ask, btn, canShare, card, h, hand, icon, iconBtn, msg, nav, note, number, pickList, rows, sheet, text, toast } from './ui.js';
+import { ask, btn, canShare, card, h, hand, icon, iconBtn, msg, nav, note, numInput, number, pickList, rows, sheet, text, toast } from './ui.js';
 import { SOURCES } from './sources.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const keepSettings = () => { save('meta', S.settings); countChange(); };
@@ -110,9 +111,9 @@ export function viewSettings() {
         h('div', { class: 'two' }, h('label', { class: 'btn' }, icon('camera'), st.logo ? 'Change logo' : 'Add logo', h('input', { type: 'file', class: 'sr', accept: 'image/*', onchange: logo })), st.logo && btn('Remove logo', () => { delete st.logo; keepSettings(); nav.render(); }, 'quiet'))),
       card('New quotes start with', note('Leave any of these blank. You can change them on each quote.'),
         h('div', { class: 'two' }, number(st, 'markup', 'Markup', { ...x, unit: '%' }), pickList(st, 'markupOn', 'Applies to', [['mat', 'Materials'], ['all', 'Everything']], keepSettings), number(st, 'tax', 'Sales tax', { ...x, unit: '%' }), pickList(st, 'taxOn', 'Charged on', [['mat', 'Materials'], ['all', 'Everything'], ['none', 'Nothing']], keepSettings), number(st, 'dep', 'Deposit', { ...x, unit: '%' }), number(st, 'valid', 'Good for', { ...x, unit: 'days', whole: true })),
-        text(st, 'terms', 'Terms', { ...x, area: true })),
-      card('Your saved prices', prices.length ? h('div', { class: 'stack' }, prices.sort((a, b) => a[1].label.localeCompare(b[1].label)).map(([k, p]) => h('div', { class: 'row' }, h('span', { class: 'grow' }, p.label), h('b', {}, `$${p.price}`), iconBtn('trash', `Forget the price for ${p.label}`, () => { delete S.book.prices[k]; save('meta', S.book); nav.render(); }, 'del'))))
-        : note('None yet. When you type a price on a quote it is saved here and offered next time. It is never filled in without you tapping it.')),
+        text(st, 'terms', 'Terms', { ...x, area: true }), text(st, 'pay', 'How customers pay you', { ...x, area: true, ph: 'Checks payable to, card, bank app', hint: 'Printed on invoices.' })),
+      card('Your saved prices', prices.length ? h('div', { class: 'stack' }, prices.sort((a, b) => a[1].label.localeCompare(b[1].label)).map(([k, p]) => h('div', { class: 'row' }, h('span', { class: 'grow' }, p.label), h('span', { class: 'price' }, numInput(p, 'price', { unit: '$', pre: true, label: `Price for ${p.label}`, after: () => { if (isBlank(p.price)) { delete S.book.prices[k]; nav.render(); } save('meta', S.book); countChange(); } })), iconBtn('trash', `Forget the price for ${p.label}`, () => { delete S.book.prices[k]; save('meta', S.book); countChange(); nav.render(); }, 'del'))))
+        : note('None yet. When you type a price on a quote it is saved here and offered next time. It is never filled in without you tapping it.'), prices.length > 0 && note('Changing a price here does not change quotes you already made.')),
       !installed() && card('Home screen', steps()),
       card('About', h('a', { class: 'btn quiet wide', href: '#/settings/sources' }, 'Where the numbers come from'), h('a', { class: 'btn quiet wide', href: 'tests/index.html' }, 'Worked examples'), note(`Squared Up ${VERSION}. Works with no signal. Nothing you type is sent anywhere unless you share it. Directions opens the address in Maps.`)),
       btn('Erase everything', async () => {

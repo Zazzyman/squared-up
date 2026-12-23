@@ -20,6 +20,17 @@ Checked December 2026.
 | Three moisture tests for the first 1,000 sq ft, then one for each additional 1,000 | [NRMCA CIP 28](https://www.nrmca.org/wp-content/uploads/2021/01/28pr.pdf) |
 | Pickleball scoring, server numbers, sides, end changes and rally scoring | [2027 USA Pickleball Rulebook](https://usapickleball.org/wp-content/uploads/usa-pickleball-official-rulebook-2027.pdf), rules 4.A, 5.A, 5.B, 6.B, 14.A, 15.C and 21 |
 
+## Read on a page that quotes or sums up the source
+
+| What the app does | Source |
+| --- | --- |
+| Even cuts at both walls for tile: center and balance the area where possible, and usually no cut smaller than half a tile | [Ceramic Tile Foundation](https://www.ceramictilefoundation.org/blog/tile-layout-centered-balanced-no-small-cuts), quoting ANSI A108.02, section 4.3. The standard itself was not read. |
+
+## Plain math, no source needed
+
+- Is it square: the Pythagorean theorem, which is where the 3-4-5 check comes from.
+- Leveler bags: the area times the average depth, divided by what one bag fills. The bag's own coverage is typed in from its label, so the app has no coverage number of its own.
+
 ## Seen in search results only
 
 These pages were not opened, or refused to open, so treat the figures as weaker.
@@ -39,4 +50,5 @@ These pages were not opened, or refused to open, so treat the figures as weaker.
 - 10% waste for VCT, trim and underlayment. A starting guess.
 - 10, 15 and 20% for straight, diagonal and herringbone plank. Common in the trade and in store guides, but no standards body publishes one number. The NWFA wood flooring guidelines give none.
 - 1½ in. extra per waterfall step, 3 in. for cap and band, and 3 in. of extra stair width. Rules of thumb.
+- The smallest plank row at a wall. Makers differ and there is no single rule, so the app shows the cut and warns under half a piece without calling it wrong. One [how-to guide](https://www.hunker.com/13720847/how-to-install-vinyl-plank-lvp-flooring/) trims the first row when the last would be under a third of a plank.
 - Roll widths of 12', 13' 6" and 15' for carpet. Common mill widths. Any other width can be typed.
