@@ -1,4 +1,4 @@
-// Shown in Settings. Each entry is what the app uses, then where it came from.
+// Shown in Settings. Each entry is what the math uses, then where it came from. The Learn pages list their own.
 
 const CRI104 = 'https://carpet-rug.org/wp-content/uploads/2019/03/CRI-104-STANDARD-For-INSTALLATION-of-COMMERCIAL-CARPET.pdf';
 const CRI105 = 'https://carpet-rug.org/wp-content/uploads/2019/03/CRI-105-STANDARD-For-INSTALLATION-of-RESIDENTIAL-CARPET.pdf';
@@ -6,12 +6,11 @@ const RULES = 'https://usapickleball.org/wp-content/uploads/usa-pickleball-offic
 
 export const SOURCES = [
   ['Carpet and seams', [
-    ['Residential cuts start with 3 in. extra at each wall, 6 in. in total.', 'CRI 105, section 5.3', CRI105],
-    ['Commercial cuts start with 3 in. over the measured length.', 'CRI 104, section 5.1', CRI104],
+    ['Cuts start with 3 in. over the measured length.', 'CRI 104, section 5.1', CRI104],
     ['Seams run the length of the area, kept to a minimum, and out of doorways, traffic turns and window light.', 'CRI 104, section 5.2', CRI104],
     ['Pile runs the same way in pieces that meet.', 'CRI 104, section 5.5', CRI104],
     ['Stairs: carpet runs down the stairs, with about 1½ in. turned under at an open side.', 'CRI 105, sections 15.2 and 15.4', CRI105],
-    ['Extra per step (1½ in. waterfall, 3 in. cap and band) is a trade rule of thumb, not part of a standard.', 'Rule of thumb. Check it against your own nosing.'],
+    ['Extra per step (1½ in. waterfall, 3 in. cap and band) is a trade rule of thumb, not part of a standard.', 'Rule of thumb. Check it against the real nosing.'],
   ]],
   ['Sheet vinyl', [
     ['½ in. lost at each seam for the overlap and trimmed edge.', 'Armstrong commercial sheet instructions', 'https://www.armstrongflooring.com/cdn/installation/AF-1085-924_8.5x11_COM-Sheet-HET-HOM_Install_ENG.pdf'],
@@ -21,7 +20,7 @@ export const SOURCES = [
     ['Order = floor area x (1 + waste). 10% straight, 15% diagonal, 20% herringbone.', 'Common trade figures. No standards body publishes one number.'],
     ['Tile: 10% as a baseline and 15% for harder layouts.', 'Clé Tile', 'https://www.cletile.com/blogs/cle-education/how-much-extra-tile-to-buy'],
     ['Carpet tile: 3 to 5%. The app starts at 5%. Seen in search results only.', 'Jacobsen', 'https://connect.jacobsen.co.nz/knowledge/how-much-wastage-should-i-allow-for-carpet-installation'],
-    ['VCT, trim and underlayment start at 10%. No published figure was found for these.', 'A starting guess. Change it to what you use.'],
+    ['VCT, trim and underlayment start at 10%. No published figure was found for these.', 'A starting guess. Ask your lead what they use.'],
   ]],
   ['Coverage', [
     ['VCT comes 45 sq ft to the carton. Seen in search results only, so check the carton.', 'Store listing for Armstrong VCT', 'https://floorcity.com/products/armstrong-standard-excelon-imperial-texture-51904-sterling'],
@@ -40,6 +39,11 @@ export const SOURCES = [
   ['Concrete moisture', [
     ['Three tests for the first 1,000 sq ft, then one for each additional 1,000.', 'National Ready Mixed Concrete Association, CIP 28', 'https://www.nrmca.org/wp-content/uploads/2021/01/28pr.pdf'],
     ['Probe tests follow ASTM F2170, calcium chloride tests ASTM F1869, and pH ASTM F710. The limit is the maker\'s.', 'CRI 104, section 6', CRI104],
+  ]],
+  ['Hours', [
+    ['A week is any seven days your employer picks. Hours past 40 in it are overtime.', 'New Jersey Department of Labor, wage and hour questions', 'https://www.nj.gov/labor/wageandhour/support/faqs/wageandhourworkerfaqs.shtml'],
+    ['Public jobs: the 8 hour day comes from the state wage sheet for flooring. Yours may differ.', 'Atlantic County wage sheet, July 15, 2026', 'https://lwdwebpt.dol.state.nj.us/archivewages/196090655-atlantic-7-15-2026.pdf'],
+    ['A night shift counts on the day it started. That is a choice, not a rule.', 'Plain counting. Your employer may split it at midnight.'],
   ]],
   ['Pickleball', [
     ['Side-out scoring, 0-0-2 start, server numbers, and who stands where.', '2027 USA Pickleball Rulebook, rules 4.A, 5.A, 5.B and 6.B', RULES],

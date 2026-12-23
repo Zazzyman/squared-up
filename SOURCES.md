@@ -1,15 +1,35 @@
 # Where the numbers come from
 
-Everything here is a starting point the installer can change. The product label, the maker's instructions and the job spec win every time.
+Everything here is a starting point. The product label, the maker's instructions, the job spec and the lead win every time.
 
-Checked December 2026.
+The rules were read on December 23, 2026. They are general information, not legal advice, and a union contract can differ.
 
-## Read in the original document
+## New Jersey and safety rules, read on the page or in the document
+
+| What the app says | Source |
+| --- | --- |
+| Asbestos flooring comes out only by a licensed contractor with permitted workers, or a flooring contractor the state has exempted, with training and 10 days of notice | [NJ Department of Health vinyl asbestos tile guide](https://www.nj.gov/health/ceohs/documents/asbestos/asb_vat_guide.pdf), December 2025, [its asbestos questions](https://www.nj.gov/health/ceohs/asbestos/asbestos-faq/) and [NJ Department of Labor](https://www.nj.gov/labor/safetyandhealth/programs-services/asbestos/) |
+| Flooring from 1980 or earlier counts as asbestos until shown otherwise. No sanding, no dry scraping, no dry sweeping | [OSHA 1926.1101](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101) and the [Resilient Floor Covering Institute](https://rfci.com/wp-content/uploads/2026/04/RWP_MASTER_English_2018.pdf) |
+| No dry grinding or dry cutting of masonry unless water cannot be used on that job | [NJ Department of Health](https://nj.gov/health/workplacehealthandsafety/documents/occupational-health-surveillance/dry_cutting.pdf) and [N.J.S.A. 34:5-182](https://codes.findlaw.com/nj/title-34-labor-and-workmens-compensation/nj-st-sect-34-5-182/). The copy of the law that was read is current to January 1, 2024 |
+| The federal dust rule, which allows more than New Jersey does | [OSHA 1926.1153](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153) |
+| Some rubbery gym floors give off mercury | [NJ Department of Health](https://www.nj.gov/health/ceohs/documents/njdoh_mercury%20faq_2020.pdf) |
+| Overtime past 40 hours, breaks, pay stubs, deductions, six years to complain | [NJ Department of Labor wage questions](https://www.nj.gov/labor/wageandhour/support/faqs/wageandhourworkerfaqs.shtml) |
+| One hour of pay for being sent home | [N.J.A.C. 12:56-5.5](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-12-56-5-5) |
+| Minimum wage from January 1, 2027 | [NJ Department of Labor](https://www.nj.gov/labor/lwdhome/press/2026/20260929_min_wage.shtml) |
+| Prevailing wage on public work | [NJ Department of Labor](https://www.nj.gov/labor/wageandhour/support/faqs/pwprevailingwagefaqs.shtml), with the [Atlantic County flooring sheet of July 15, 2026](https://lwdwebpt.dol.state.nj.us/archivewages/196090655-atlantic-7-15-2026.pdf) as the example |
+| Earned sick leave | [NJ Department of Labor](https://www.nj.gov/labor/myworkrights/leave-benefits/sick-leave/) and [the law](https://www.nj.gov/labor/myworkrights/leave-benefits/sick-leave/law.shtml) |
+| Workers' compensation | [Injured worker protections](https://www.nj.gov/labor/workerscompensation/injured-worker-protections/) and [questions](https://www.nj.gov/labor/workerscompensation/get-support/faqs/workerfaqs.shtml) |
+| Being paid on a 1099 | [NJ Department of Labor](https://www.nj.gov/labor/myworkrights/worker-protections/independent_contractors/) |
+| Safety gear, refusing dangerous work, who covers New Jersey | OSHA [workers](https://www.osha.gov/workers), [1926.95](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95), [right to refuse](https://www.osha.gov/workers/right-to-refuse) and [state plans](https://www.osha.gov/stateplans/nj) |
+| Over 50 pounds takes two people | [NIOSH 2026-119](https://www.cdc.gov/niosh/media/pdfs/2026/09/2026-119.pdf) and [OSHA](https://www.osha.gov/etools/electrical-contractors/materials-handling/heavy) |
+
+Each lesson in the app also lists the maker's instructions it was read from. Those are examples from one or two makers, not rules for every product.
+
+## The math, read in the original document
 
 | What the app does | Source |
 | --- | --- |
-| Residential carpet cuts start with 3 in. extra at each wall, 6 in. in total | [CRI 105](https://carpet-rug.org/wp-content/uploads/2019/03/CRI-105-STANDARD-For-INSTALLATION-of-RESIDENTIAL-CARPET.pdf), section 5.3 |
-| Commercial cuts start with 3 in. over the measured length | [CRI 104](https://carpet-rug.org/wp-content/uploads/2019/03/CRI-104-STANDARD-For-INSTALLATION-of-COMMERCIAL-CARPET.pdf), section 5.1 |
+| Cuts start with 3 in. over the measured length | [CRI 104](https://carpet-rug.org/wp-content/uploads/2019/03/CRI-104-STANDARD-For-INSTALLATION-of-COMMERCIAL-CARPET.pdf), section 5.1 |
 | Seams run the length of the area, as few as possible, out of doorways, traffic turns and window light | CRI 104, section 5.2 |
 | Pieces that meet have the pile running the same way, so pieces are never turned to save material | CRI 104, section 5.5 |
 | Stair carpet runs down the stairs, about 1½ in. turned under at an open side | CRI 105, section 15 |

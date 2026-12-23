@@ -3,6 +3,7 @@
 Thumbs.db
 *.log
 
-# Backups hold customer details. Never commit one.
+# Backups and PDFs hold addresses, phone numbers and hours. Never commit one.
 squared-up-backup-*.json
-Quote-*.pdf
+Job-sheet-*.pdf
+Moisture-tests-*.pdf

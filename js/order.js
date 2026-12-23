@@ -1,24 +1,22 @@
-// What to buy and bring, with no prices, for the supplier and the crew.
+// What the job needs, worked out from the rooms, to count against what is on site.
 
 import { ftIn, inches, materialResult, num, trimResult } from './calc.js';
-import { UNITS, UNIT_ONE, materialName } from './quote.js';
-
-const n1 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 1 }), n2 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
-const count = (c, unit) => `${n1(c)} ${c === 1 ? UNIT_ONE[unit] : UNITS[unit]}`;
+import { countOf as count, materialName, n1, n2 } from './words.js';
 
 export function orderItems(job) {
   const out = [];
   const add = (key, name, qty, detail = '') => out.push({ key, name, qty, detail });
   for (const m of job.materials || []) {
+    const lot = m.lot ? `. Lot ${m.lot}` : '';
     const r = materialResult(m, job), id = `m:${m.id}`;
     if (!r.netSqft) continue;
     if (r.plan) {
       const p = r.plan;
       add(id, materialName(m), p.rolls ? count(p.rolls, 'roll') : `${ftIn(p.R)} x ${ftIn(p.lengthIn)}`,
-        `${p.rolls ? `${ftIn(p.R)} wide, ${ftIn(inches(m.rollLen))} long. ${ftIn(p.lengthIn)} gets used` : `${n1(p.orderSqyd)} sq yd, ${n1(p.orderSqft)} sq ft`}`);
+        `${p.rolls ? `${ftIn(p.R)} wide, ${ftIn(inches(m.rollLen))} long. ${ftIn(p.lengthIn)} gets used` : `${n1(p.orderSqyd)} sq yd, ${n1(p.orderSqft)} sq ft`}${lot}`);
     } else {
       add(id, materialName(m), r.boxes ? count(r.boxes, m.kind === 'vct' ? 'carton' : 'box') : `${n1(r.orderSqft)} sq ft`,
-        r.boxes ? `${n1(r.orderSqft)} sq ft, at ${n2(r.box)} sq ft each` : 'Box size not typed yet');
+        `${r.boxes ? `${n1(r.orderSqft)} sq ft, at ${n2(r.box)} sq ft each` : 'Box size not typed yet'}${lot}`);
     }
     if (r.under) add(`${id}:u`, m.under.name || 'Underlayment', r.under.rolls ? count(r.under.rolls, 'roll') : `${n1(r.under.wantSqft)} sq ft`, r.under.rolls ? `${n1(r.under.wantSqft)} sq ft, at ${n2(r.under.cover)} sq ft each` : '');
     if (r.adh) {
@@ -34,22 +32,17 @@ export function orderItems(job) {
     add(`b:${t.id}`, name, r.packs ? count(r.packs, /cove|rubber/i.test(name) ? 'carton' : 'piece') : `${n1(r.want)} ft`, r.packs ? `${n2(num(t.pack))} ft each, for ${n1(r.want)} ft` : '');
     if (r.tubes) add(`b:${t.id}:a`, `${name} adhesive`, count(r.tubes, 'tube'));
   }
-  if (job.type === 'commercial') {
-    for (const p of job.extras?.prep || []) {
-      if (p.cls === 'mat') add(`x:prep:${p.id}`, p.name || 'Floor prep', p.unit === 'flat' ? 'For the job' : num(p.qty) ? (p.unit === 'each' ? n1(num(p.qty)) : count(num(p.qty), p.unit)) : 'How much not typed yet');
-    }
-  }
+  for (const p of job.extras?.prep || []) if (p.cls === 'mat') add(`x:prep:${p.id}`, p.name || 'Floor prep', num(p.qty) ? count(num(p.qty), p.unit) : 'Ask how much');
   return out;
 }
 
-// A tick remembers how much was ordered, so a room added later does not hide behind it.
+// A tick remembers how much was counted, so a room added later does not hide behind it.
 export const gotState = (job, item) => {
   const had = job.got?.[item.key];
   return !had ? { ticked: false } : { ticked: had === item.qty, was: had === item.qty ? '' : had };
 };
 
-export function orderText(job, where = true) {
-  const list = orderItems(job);
-  return [`Material list${job.name ? ` for ${job.name}` : ''}`, where ? job.address : '', '',
-    ...list.map((i) => `${i.name}: ${i.qty}${i.detail ? ` (${i.detail})` : ''}`)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+export function orderText(job) {
+  return [`Material list${job.name ? ` for ${job.name}` : ''}`, '',
+    ...orderItems(job).map((i) => `${i.name}: ${i.qty}${i.detail ? ` (${i.detail})` : ''}`)].join('\n').trim();
 }

@@ -1,14 +1,12 @@
-// The job sheet for the crew and the moisture log for the general contractor. No prices on either one.
+// The job sheet and the moisture log, as PDFs to hand to the lead.
 
 import { PATTERNS, cutGroups, ftIn, inches, isBlank, jobTotals, materialResult, moistureStatus, num, roomGeo, testsNeeded } from './calc.js';
 import { orderItems } from './order.js';
 import { Flow, Pdf, textWidth, wrap } from './pdf.js';
-import { MUTED, letterhead, longDate, roomLabel, roomSize } from './quote-pdf.js';
-import { UNITS, UNIT_ONE, materialName, tearSqft } from './quote.js';
 import { roomShape } from './sketch.js';
+import { clock, countOf, longDate, materialName, n1, roomLabel, roomSize } from './words.js';
 
-const L = 48, R = 564, BLUE = [21, 80, 184], SOFT = [223, 233, 251], HAIR = [210, 219, 224], INK = [16, 32, 43];
-const n1 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 1 });
+const L = 48, R = 564, BLUE = [21, 80, 184], MUTED = [81, 99, 111], SOFT = [223, 233, 251], HAIR = [210, 219, 224], INK = [16, 32, 43];
 export const METHODS = { rh: ['RH probe (ASTM F2170)', '% RH'], cacl: ['Calcium chloride (ASTM F1869)', 'lb'], ph: ['Surface pH (ASTM F710)', 'pH'], meter: ['Handheld meter', '%'] };
 
 // Fits a room sketch into a box. Sizes are printed on it, since it is not at a scale anyone could measure.
@@ -36,33 +34,46 @@ function shapeText(r) {
   return out.join('. ');
 }
 
-function jobHead(job, biz, logo, title, facts) {
-  const doc = new Pdf({ title: `${title} ${job.name || ''}`.trim() }), flow = new Flow(doc);
-  letterhead(flow, { biz, logo, title, facts });
-  flow.para(job.name || 'Job', { size: 13, bold: true, gap: 17 });
-  if (job.address) flow.para(job.address, { color: MUTED });
+// The site on the left, what this is on the right, and a rule underneath.
+function jobHead(job, title, facts) {
+  const doc = new Pdf({ title: `${title} ${job.name || ''}`.trim() }), flow = new Flow(doc), y = flow.y;
+  let left = y, right = y + 40;
+  for (const line of wrap(job.name || 'Job', 16, true, 300)) { doc.text(line, L, left + 16, { size: 16, bold: true }); left += 20; }
+  for (const line of job.address ? wrap(job.address, 10, false, 300) : []) { doc.text(line, L, left + 13, { color: MUTED }); left += 14; }
+  doc.text(title, R, y + 22, { size: 24, bold: true, color: BLUE, align: 'right' });
+  for (const s of facts.filter(Boolean)) { doc.text(s, R, right, { color: MUTED, align: 'right' }); right += 14; }
+  flow.y = Math.max(left, right) + 12;
+  doc.line(L, flow.y, R, flow.y, { width: 1.5, color: BLUE });
+  flow.y += 14;
   return { doc, flow };
 }
 
-export function jobSheetPdf(job, biz = {}, logo = null) {
-  const { doc, flow } = jobHead(job, biz, logo, 'Job sheet', [job.date && longDate(job.date), job.dateEnd && job.dateEnd > job.date && `to ${longDate(job.dateEnd)}`]);
-  if (job.phone) flow.para(job.phone, { color: MUTED });
-  if (job.quote?.scope) { flow.y += 8; flow.para(job.quote.scope); }
+// Boxes to tick on paper.
+function boxes(flow, title, list) {
+  if (!list.length) return;
+  flow.band(title);
+  for (const t of list) {
+    const rows = wrap(t, 10, false, R - L - 34);
+    flow.room(rows.length * 14 + 4);
+    flow.doc.poly([[L + 8, flow.y + 2], [L + 17, flow.y + 2], [L + 17, flow.y + 11], [L + 8, flow.y + 11]], { closed: true, width: 0.8 });
+    for (const row of rows) { flow.doc.text(row, L + 26, flow.y + 10); flow.y += 14; }
+    flow.y += 3;
+  }
+  flow.y += 8;
+}
+
+export function jobSheetPdf(job) {
+  const { doc, flow } = jobHead(job, 'Job sheet', [job.date && `${longDate(job.date)}${job.time ? `, ${clock(job.time)}` : ''}`, job.dateEnd && job.dateEnd > job.date && `to ${longDate(job.dateEnd)}`]);
+  if (job.lead || job.leadPhone) flow.para(`Lead: ${[job.lead, job.leadPhone].filter(Boolean).join(', ')}`);
+  if (job.park) flow.para(`Parking and check in: ${job.park}`);
+  if (job.safe.old === 'yes') flow.para(job.safe.ok ? `Old floor: cleared to remove${job.safe.who ? `, ${job.safe.who}` : ''}.` : 'Old floor: not cleared yet. Do not touch it until it has been tested.', { bold: !job.safe.ok });
   if (job.notes.trim()) { flow.y += 8; flow.para(job.notes); }
   flow.y += 12;
 
-  const todo = (job.todo || []).filter((t) => t.text && !t.done);
-  if (todo.length) {
-    flow.band('To do');
-    for (const t of todo) {
-      const rows = wrap(t.text, 10, false, R - L - 34);
-      flow.room(rows.length * 14 + 4);
-      doc.poly([[L + 8, flow.y + 2], [L + 17, flow.y + 2], [L + 17, flow.y + 11], [L + 8, flow.y + 11]], { closed: true, width: 0.8 });
-      for (const row of rows) { doc.text(row, L + 26, flow.y + 10); flow.y += 14; }
-      flow.y += 3;
-    }
-    flow.y += 8;
-  }
+  const open = (list) => list.filter((t) => t.text && !t.done).map((t) => t.text);
+  boxes(flow, 'Questions', open(job.asks));
+  boxes(flow, 'To do', open(job.todo));
+  boxes(flow, 'Floor prep', job.extras.prep.filter((p) => p.name && !p.done).map((p) => `${p.name}${num(p.qty) ? `, ${countOf(num(p.qty), p.unit)}` : ''}`));
 
   const items = orderItems(job);
   if (items.length) {
@@ -81,29 +92,12 @@ export function jobSheetPdf(job, biz = {}, logo = null) {
     flow.y += 8;
   }
 
-  const x = job.extras || {}, more = [];
-  if (job.type === 'residential') {
-    if (x.furnOn) more.push(`Move furniture${num(x.furnRooms) ? `, ${n1(num(x.furnRooms))} rooms` : ''}${x.furnNote ? `: ${x.furnNote}` : ''}`);
-    if (x.tearOn) more.push(`Tear out ${(x.tearWhat || 'old floor').toLowerCase()}, ${n1(tearSqft(job))} sq ft`);
-    if (x.tearOn && x.haulOn) more.push('Haul away and dispose of it');
-  } else {
-    for (const p of x.prep || []) if (p.cls !== 'mat') more.push(`${p.name || 'Floor prep'}${p.unit !== 'flat' && num(p.qty) ? `, ${n1(num(p.qty))} ${num(p.qty) === 1 ? UNIT_ONE[p.unit] : UNITS[p.unit]}` : ''}`);
-    for (const a of x.after || []) more.push(`After hours${a.when ? `: ${a.when}` : ''}${num(a.people) && num(a.hours) ? `, ${n1(num(a.people))} people, ${n1(num(a.hours))} hours each` : ''}`);
-  }
-  for (const c of job.custom || []) if (c.name) more.push(c.name);
-  if (more.length) {
-    flow.band('Also on this job');
-    for (const t of more) { flow.para(t, { x: L + 8, width: R - L - 16 }); flow.y += 3; }
-    flow.y += 8;
-  }
-
   const results = (job.materials || []).map((m) => ({ m, r: materialResult(m, job) }));
   const rooms = (job.rooms || []).filter((r) => roomGeo(r).area);
   if (rooms.length) {
-    const byArea = job.type === 'commercial' && job.areas?.length;
     flow.band('Rooms', 130);
-    for (const a of byArea ? [...job.areas, { id: '', name: 'Other areas' }] : [{ id: null }]) {
-      const list = rooms.filter((r) => a.id === null || (r.areaId || '') === a.id);
+    for (const a of job.areas.length ? [...job.areas, { id: '', name: 'Other areas' }] : [{ id: null }]) {
+      const list = rooms.filter((r) => a.id === null || (job.areas.some((x) => x.id === r.areaId) ? r.areaId : '') === a.id);
       if (!list.length) continue;
       if (a.id !== null) { flow.room(120); doc.text(`${a.name || 'Area'}, ${n1(jobTotals(job, a.id).sqft)} sq ft`, L + 8, flow.y + 10, { bold: true, size: 11 }); flow.y += 20; }
       for (const r of list) {
@@ -149,13 +143,13 @@ export function jobSheetPdf(job, biz = {}, logo = null) {
     flow.y += 8;
   }
 
-  flow.footer(biz.name, MUTED);
+  flow.footer(MUTED);
   return doc.build();
 }
 
-export function moisturePdf(job, biz = {}, logo = null) {
+export function moisturePdf(job) {
   const slab = isBlank(job.extras?.slab) ? jobTotals(job).sqft : num(job.extras.slab), need = testsNeeded(slab), have = job.moisture.length;
-  const { doc, flow } = jobHead(job, biz, logo, 'Moisture tests', [longDate(new Date().toLocaleDateString('en-CA'))]);
+  const { doc, flow } = jobHead(job, 'Moisture tests', [longDate(new Date().toLocaleDateString('en-CA'))]);
   flow.y += 6;
   flow.para(`${n1(slab)} sq ft of concrete. ${need} ${need === 1 ? 'test' : 'tests'} called for at three for the first 1,000 sq ft and one for each additional 1,000. ${have} logged.`);
   flow.y += 10;
@@ -190,6 +184,6 @@ export function moisturePdf(job, biz = {}, logo = null) {
   }
   flow.y += 8;
   flow.para('Limits come from the flooring or adhesive maker.', { size: 9, color: MUTED });
-  flow.footer(biz.name, MUTED);
+  flow.footer(MUTED);
   return doc.build();
 }

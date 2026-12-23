@@ -1,6 +1,7 @@
 // Everything is saved in this browser's IndexedDB. Nothing is sent anywhere.
 
 import { KINDS } from './calc.js';
+import { mergeHours } from './hours.js';
 
 const DB = 'squared-up', STORES = ['jobs', 'photos', 'matches', 'meta'];
 let dbp;
@@ -117,7 +118,7 @@ export function readBackup(text) {
 }
 
 // One transaction, so a restore either finishes completely or changes nothing.
-export function restore(b, replace, existing) {
+export function restore(b, replace, existing, hours) {
   return tx(STORES, 'readwrite', (jobs, photos, matches, meta) => {
     if (replace) [jobs, photos, matches, meta].forEach((s) => s.clear());
     const have = new Map(replace ? [] : existing.map((j) => [j.id, j]));
@@ -130,6 +131,7 @@ export function restore(b, replace, existing) {
     b.photos.filter((p) => wanted.has(p.id)).forEach((p) => photos.put(p));
     b.matches.forEach((m) => matches.put(m));
     if (replace) b.meta.forEach((m) => meta.put(m));
+    else { const theirs = b.meta.find((m) => m.id === 'hours'); if (theirs) meta.put(mergeHours(hours, tidyHours(theirs))); }
   });
 }
 
@@ -138,24 +140,26 @@ export function restore(b, replace, existing) {
 const arr = (x) => (Array.isArray(x) ? x.filter((v) => v && typeof v === 'object') : []);
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 const ids = (x) => (Array.isArray(x) ? x.filter((p) => typeof p === 'string') : []);
-export const STATUSES = [['quoted', 'Quoted'], ['scheduled', 'Scheduled'], ['progress', 'In progress'], ['done', 'Done']];
+export const STATUSES = [['scheduled', 'Coming up'], ['progress', 'In progress'], ['done', 'Done']];
 
 // Fills in anything missing, so older or hand-edited backups still open.
+// Version 1 also kept quotes, prices and payments on a job. Those are left as they are and never shown.
 export function tidyJob(j) {
-  const x = obj(j.extras);
+  const x = obj(j.extras), safe = obj(j.safe);
   const s = (k) => String(j[k] ?? '');
   return {
     ...j,
-    type: j.type === 'commercial' ? 'commercial' : 'residential',
     name: s('name'), address: s('address'), phone: s('phone'), notes: s('notes'), date: s('date'), dateEnd: s('dateEnd'),
-    status: STATUSES.some(([k]) => k === j.status) ? j.status : 'quoted',
+    time: s('time'), park: s('park'), lead: s('lead'), leadPhone: s('leadPhone'), public: !!j.public,
+    status: STATUSES.some(([k]) => k === j.status) ? j.status : 'scheduled',
     created: Number(j.created) || Date.now(), updated: Number(j.updated) || 0,
     photos: ids(j.photos), areas: arr(j.areas),
     rooms: arr(j.rooms).map((r) => ({ ...r, pieces: arr(r.pieces), doors: arr(r.doors), photos: ids(r.photos) })),
     materials: arr(j.materials).filter((m) => Object.hasOwn(KINDS, m.kind)).map((m) => ({ ...m, under: obj(m.under), adh: obj(m.adh), trans: arr(m.trans) })),
-    trims: arr(j.trims).map((t) => ({ ...t, skip: ids(t.skip) })), moisture: arr(j.moisture), custom: arr(j.custom), prices: obj(j.prices),
-    todo: arr(j.todo), got: obj(j.got), payments: arr(j.payments), invoice: obj(j.invoice),
-    approvals: arr(j.approvals).filter((a) => a.ink && Array.isArray(a.ink.lines) && Array.isArray(a.lines) && a.totals && a.job),
-    extras: { ...x, prep: arr(x.prep), after: arr(x.after) }, quote: obj(j.quote),
+    trims: arr(j.trims).map((t) => ({ ...t, skip: ids(t.skip) })), moisture: arr(j.moisture),
+    todo: arr(j.todo), asks: arr(j.asks), got: obj(j.got),
+    safe: { ...safe, old: ['yes', 'no'].includes(safe.old) ? safe.old : x.tearOn ? 'yes' : '', ok: !!safe.ok, who: String(safe.who ?? '') },
+    extras: { ...x, prep: arr(x.prep) },
   };
 }
+export const tidyHours = (h) => ({ ...obj(h), id: 'hours', list: arr(h?.list).filter((e) => typeof e.id === 'string'), ok: obj(h?.ok) });

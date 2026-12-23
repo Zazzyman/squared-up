@@ -1,14 +1,15 @@
 // Worked examples. The "by hand" answers were worked out on paper first, then compared with the app.
-// All prices here are made-up test numbers. The app itself never contains a price.
 
 import * as C from '../js/calc.js';
 import { play, newConfig } from '../js/pickle.js';
-import { agreed, payState, quoteLines, quoteTotals } from '../js/quote.js';
+import * as H from '../js/hours.js';
+import { GUIDES, KIT, NEW_JERSEY, STOPS, WORDS, CALLS, guideFor } from '../js/learn.js';
 import { gotState, orderItems, orderText } from '../js/order.js';
-import { jobSheetPdf } from '../js/job-pdf.js';
-import { Pdf, textWidth, wrap } from '../js/pdf.js';
-import { quotePdf } from '../js/quote-pdf.js';
+import { jobSheetPdf, moisturePdf } from '../js/job-pdf.js';
+import { textWidth, wrap } from '../js/pdf.js';
 import { readBackup, tidyJob } from '../js/store.js';
+import { LEVELS, markName, markSize, tapeQuestion } from '../js/tape.js';
+import { clock } from '../js/words.js';
 
 const d = C.dim;
 const results = [];
@@ -20,10 +21,11 @@ function example(group, title, hand, checks) {
 }
 
 const room = (o) => ({ id: 'r', kind: 'room', name: 'Room', shape: 'rect', pieces: [], doors: [], ...o });
-const jobOf = (rooms, m = {}, type = 'residential') => tidyJob({
-  id: 'j', type, rooms: rooms.map((r, i) => ({ ...r, id: `r${i}`, matId: 'm' })), materials: [{ id: 'm', trim: C.defaultTrim(type), ...m }],
+// Six inches extra per cut unless the example says otherwise. The app starts a new job at three.
+const jobOf = (rooms, m = {}) => tidyJob({
+  id: 'j', rooms: rooms.map((r, i) => ({ ...r, id: `r${i}`, matId: 'm' })), materials: [{ id: 'm', trim: '6', ...m }],
 });
-const result = (rooms, m, type) => { const j = jobOf(rooms, m, type); return C.materialResult(j.materials[0], j); };
+const result = (rooms, m) => { const j = jobOf(rooms, m); return C.materialResult(j.materials[0], j); };
 
 /* ---------- measuring ---------- */
 
@@ -74,7 +76,7 @@ let r = result([odd], { kind: 'lvp', waste: '10', box: '23.64' });
 example('Boxes', 'LVP in the 247 sq ft odd-shaped room, 10% waste, 23.64 sq ft per box', '247 x 1.10 = 271.7. 271.7 / 23.64 = 11.49, so 12 boxes. 12 x 23.64 = 283.68 sq ft bought.',
   [['Needed, sq ft', r.wantSqft, 271.7], ['Boxes', r.boxes, 12], ['Bought, sq ft', r.orderSqft, 283.68]]);
 
-r = result([room({ len: d(40), wid: d(30) })], { kind: 'vct', waste: '10', box: '45', attic: '2', adh: { on: true, rate: '285', size: '4' } }, 'commercial');
+r = result([room({ len: d(40), wid: d(30) })], { kind: 'vct', waste: '10', box: '45', attic: '2', adh: { on: true, rate: '285', size: '4' } });
 example('Boxes', "VCT, 40' x 30', 10% waste plus 2% attic stock, 45 sq ft cartons, adhesive at 285 sq ft per gallon in 4-gallon pails",
   '1,200 x 1.12 = 1,344. 1,344 / 45 = 29.87, so 30 cartons. Adhesive: 1,200 / 285 = 4.21 gal, so 2 pails.',
   [['Cartons', r.boxes, 30], ['Gallons', r.adh.amount, 4.2105], ['Pails', r.adh.packs, 2]]);
@@ -117,7 +119,7 @@ example('Rolls and seams', 'Same L-shape, plus the 13-tread stairs cut from the 
   "Each step needs 10 + 7½ + 1½ = 19\" by 39\" wide. Beside the 12' 6\" fill there is room for two more 39\" lanes, 7 steps each. All 14 pieces fit, so the order stays 33'.",
   [['Cut length, ft', r.plan.lengthIn / 12, 33], ['Pieces on the cut list', r.plan.pieces.length, 16]]);
 
-r = result([room({ len: d(20), wid: d(11) })], { kind: 'sheet', rollWid: d(6), loss: '0.5' }, 'commercial');
+r = result([room({ len: d(20), wid: d(11) })], { kind: 'sheet', rollWid: d(6), loss: '0.5', trim: '3' });
 example('Rolls and seams', "Sheet vinyl, 20' x 11' on a 6' roll, 3\" extra per cut, ½\" seam overlap",
   "Two 20' 3\" drops = 40' 6\". 40.5 x 6 = 243 sq ft = 27 sq yd. One 20' seam.",
   [['Cut length, ft', r.plan.lengthIn / 12, 40.5], ['Square yards', r.plan.orderSqyd, 27], ['Seam, ft', r.plan.seamLF, 20]]);
@@ -131,22 +133,22 @@ r = result([room({ len: d(13), wid: d(11), run: 'wid' })], { kind: 'carpet' });
 example('Rolls and seams', "Running a 13' x 11' room the short way", "13' across needs a seam: two 11' 6\" cuts = 23'. The long way is one 13' 6\" cut. The app reports 9' 6\" of roll saved = 12.67 sq yd.",
   [['Short way, ft', r.plan.lengthIn / 12, 23], ['Saving shown, sq yd', r.plan.perRoom.r0.saveSqyd, 12.667]]);
 
-r = result([room({ len: d(20), wid: d(12) })], { kind: 'sheet', rollWid: d(6), loss: '0.5' }, 'commercial');
+r = result([room({ len: d(20), wid: d(12) })], { kind: 'sheet', rollWid: d(6), loss: '0.5', trim: '3' });
 example('Rolls and seams', "Sheet vinyl, 20' x 12' on a 6' roll, where the seam overlap forces a third width",
   "Two 6' widths lose ½\" at the seam, so they only cover 11' 11½\". A third cut is needed: 3 x 20' 3\" = 60' 9\" x 6' = 40.5 sq yd, with two 20' seams.",
   [['Roll to cut, ft', r.plan.lengthIn / 12, 60.75], ['Square yards', r.plan.orderSqyd, 40.5], ['Seams, ft', r.plan.seamLF, 40]]);
 
 r = result([room({ len: d(15), wid: d(15), qty: '2' })], { kind: 'carpet' });
-example('Rolls and seams', "Two bedrooms exactly alike, 15' x 15' on a 12' roll",
+example('Rolls and seams', "Two offices exactly alike, 15' x 15' on a 12' roll",
   "One room alone takes 31'. For two, the 3' 6\" fills come out side by side: two drops and one shared cut, 3 x 15' 6\" = 46' 6\" = 62 sq yd, not 62'. Two 15' seams.",
   [['Roll to cut, ft', r.plan.lengthIn / 12, 46.5], ['Square yards', r.plan.orderSqyd, 62], ['Seams, ft', r.plan.seamLF, 30], ['Pieces', r.plan.pieces.length, 4]]);
 
 /* ---------- base, moisture ---------- */
 
-const tj = jobOf([odd], { kind: 'vct' }, 'commercial');
+const tj = jobOf([odd], { kind: 'vct' });
 const t = C.trimResult({ waste: '10', pack: '120', tube: '50' }, tj);
 example('Base and moisture', 'Cove base for the 76 ft room, 10% waste, 120 ft cartons, 50 ft per tube', '76 x 1.10 = 83.6 ft, so 1 carton. 76 / 50 = 1.52, so 2 tubes.',
-  [['Order, ft', t.want, 83.6], ['Cartons', t.packs, 1], ['Tubes', t.tubes, 2]]);
+  [['Needed, ft', t.want, 83.6], ['Cartons', t.packs, 1], ['Tubes', t.tubes, 2]]);
 example('Base and moisture', 'How many moisture tests', '3 for the first 1,000 sq ft, then 1 for each additional 1,000 or part of it. 4,500 sq ft: 3 + 4 = 7.',
   [['1,000 sq ft', C.testsNeeded(1000), 3], ['1,001 sq ft', C.testsNeeded(1001), 4], ['4,500 sq ft', C.testsNeeded(4500), 7]]);
 example('Base and moisture', 'Moisture pass or fail', 'At the limit passes, over the limit fails, no limit typed means no verdict.',
@@ -156,8 +158,8 @@ r = result([Lroom, flight], { kind: 'carpet', under: { on: true, waste: '10', co
 example('Boxes', 'Carpet pad for the 252 sq ft L-shape and the stairs, 270 sq ft rolls', '(252 + 58.75) x 1.10 = 341.8 sq ft, so 2 rolls.', [['Pad, sq ft', r.under.wantSqft, 341.825], ['Rolls', r.under.rolls, 2]]);
 
 const twoRooms = jobOf([room({ len: d(12), wid: d(10) }), room({ len: d(14), wid: d(12) })], { kind: 'lvp' });
-example('Base and moisture', "Quarter round in a 12' x 10' kitchen but not in the 14' x 12' bedroom next to it", 'Kitchen walls: 2 x (12 + 10) = 44 ft. With 10% waste = 48.4 ft. The bedroom adds 52 ft only when it is switched on.',
-  [['Kitchen only, ft', C.trimResult({ waste: '10', skip: ['r1'] }, twoRooms).want, 48.4], ['Both rooms, ft', C.trimResult({ waste: '10', skip: [] }, twoRooms).want, 105.6]]);
+example('Base and moisture', "Rubber base in a 12' x 10' office but not in the 14' x 12' storeroom next to it", 'Office walls: 2 x (12 + 10) = 44 ft. With 10% waste = 48.4 ft. The storeroom adds 52 ft only when it is switched on.',
+  [['Office only, ft', C.trimResult({ waste: '10', skip: ['r1'] }, twoRooms).want, 48.4], ['Both rooms, ft', C.trimResult({ waste: '10', skip: [] }, twoRooms).want, 105.6]]);
 
 /* ---------- tools ---------- */
 
@@ -174,41 +176,58 @@ example('Tools', "First and last row: 12\" tile across 10' 1\", then across 10' 
 const lv = C.levelerBags(200, 0.25, 42, 0.125);
 example('Tools', 'Leveler, 200 sq ft at ¼" average, bag label says 42 sq ft at 1/8"', '200 x 0.25 / 12 = 4.17 cu ft. One bag makes 42 x 0.125 / 12 = 0.4375 cu ft. 4.17 / 0.4375 = 9.52, so 10 bags.', [['Cubic feet', lv.cuft, 4.1667], ['Bags', lv.bags, 10]]);
 
-/* ---------- quote ---------- */
+/* ---------- material check ---------- */
 
-const qj = jobOf([odd], { kind: 'lvp', waste: '10', box: '23.64' });
-let q0 = quoteTotals(qj);
-example('Quote', 'A new quote has no prices in it', 'Every line is marked as missing a price and the total is zero.',
-  [['Lines missing a price', q0.missing.length, 2], ['Total, cents', q0.total, 0]]);
-qj.prices = { 'm:m': { price: '3.29', unit: 'sqft' }, 'l:m': { price: '2.75', unit: 'sqft' } };
-qj.quote = { markup: '20', markupOn: 'mat', tax: '8.25', taxOn: 'mat', dep: '50', depMode: 'pct', date: '2026-12-23', valid: '30', number: '1', showRooms: true };
-q0 = quoteTotals(qj);
-example('Quote', 'Test prices $3.29 material and $2.75 labor, 20% markup and 8.25% tax on materials, 50% deposit',
-  '283.68 x 3.29 = 933.31. With 20% = 1,119.97. Labor 247 x 2.75 = 679.25. Tax 1,119.97 x 0.0825 = 92.40. Total 1,891.62. Deposit 945.81.',
-  [['Materials', q0.mat / 100, 1119.97, 0.0001], ['Labor', q0.lab / 100, 679.25, 0.0001], ['Tax', q0.tax / 100, 92.4, 0.0001], ['Total', q0.total / 100, 1891.62, 0.0001], ['Deposit', q0.deposit / 100, 945.81, 0.0001], ['Balance', q0.balance / 100, 945.81, 0.0001]]);
-const sumLines = quoteLines(qj).reduce((a, l) => a + l.sell, 0);
-const boxJob = (box) => { const j = jobOf([odd], { kind: 'lvp', waste: '10', box }); j.prices = { 'm:m': { price: '60', unit: 'box' } }; return quoteTotals(j); };
-const haul = tidyJob({ id: 'h', type: 'residential', custom: [{ id: 'x', name: 'Door trim', cls: 'lab', unit: 'each', qty: '' }], prices: { 'c:x': { price: '15', unit: 'each' } } });
-example('Quote', 'A price only counts for the unit it was typed for', '12 boxes x $60 = $720. If the box size is then erased, the app must ask again, not charge $60 a square foot. A blank count is asked about too, not quoted as $0.',
-  [['12 boxes, $', boxJob('23.64').total / 100, 720], ['No box size, $', boxJob('').total / 100, 0], ['Lines to fix', boxJob('').missing.length, 2], ['Blank count, lines to fix', quoteTotals(haul).missing.length, 1]]);
-const paidJob = { ...qj, payments: [{ amount: '945.81' }, { amount: '500' }, { amount: '' }] };
-example('Quote', 'Payments on the $1,891.62 job', '945.81 + 500.00 = 1,445.81 paid. 1,891.62 - 1,445.81 = 445.81 still owed. Paying 2,000 leaves nothing owed and 108.38 too much.',
-  [['Paid', payState(paidJob).paid / 100, 1445.81, 0.0001], ['Still owed', payState(paidJob).due / 100, 445.81, 0.0001], ['Owed after $2,000', payState({ ...qj, payments: [{ amount: '2,000' }] }).due, 0], ['Too much', payState({ ...qj, payments: [{ amount: '2,000' }] }).over / 100, 108.38, 0.0001]]);
-const twoFlat = (a, b) => agreed({ ...qj, custom: [{ id: 'a', name: 'Haul trash', unit: 'flat' }, { id: 'b', name: 'Repair', unit: 'flat' }], prices: { ...qj.prices, 'c:a': { price: a, unit: 'flat' }, 'c:b': { price: b, unit: 'flat' } } });
-const signedAs = agreed(qj), again = (change) => { const j = structuredClone(qj); change(j); return agreed(j) === signedAs ? 'still signed' : 'needs a new signature'; };
-example('Quote', 'A signature only covers what was signed', 'Notes and photos can change. A price, a room size, the terms or an added charge cannot.',
-  [['Add a note', again((j) => { j.notes = 'Gate code'; }), 'still signed'], ['Change a price', again((j) => { j.prices['l:m'].price = '3'; }), 'needs a new signature'], ['Change a room', again((j) => { j.rooms[0].len = d(21); }), 'needs a new signature'],
-    ['Swap two prices, same total', twoFlat('100', '50') === twoFlat('50', '100') ? 'still signed' : 'needs a new signature', 'needs a new signature'],
-    ['Change the terms', again((j) => { j.quote.terms = 'New'; }), 'needs a new signature'], ['Add a charge', again((j) => { j.custom.push({ id: 'n', name: 'Repair', unit: 'flat', change: true }); }), 'needs a new signature']]);
-const oj = jobOf([odd], { kind: 'lvp', name: 'Oak', waste: '10', box: '23.64' });
-oj.prices = { 'm:m': { price: '3.29', unit: 'sqft' } };
+const oj = jobOf([odd], { kind: 'lvp', name: 'Oak', lot: 'A12', waste: '10', box: '23.64' });
 const [first] = orderItems(oj);
 oj.got = { 'm:m': '12 boxes' };
 const bigger = structuredClone(oj);
 bigger.rooms[0].wid = d(18);
-example('Quote', 'The order list', "12 boxes, as worked out above, and no prices. Ticked at 12 boxes, then the room grows to 20' x 18': 307 x 1.1 / 23.64 = 14.29, so 15 boxes. The tick must come off.",
-  [['Order', first.qty, '12 boxes'], ['Ticked', gotState(oj, first).ticked, true], ['After the change', orderItems(bigger)[0].qty, '15 boxes'], ['Still ticked', gotState(bigger, orderItems(bigger)[0]).ticked, false], ['Dollar signs on it', orderText(oj).includes('$'), false]]);
-example('Quote', 'Lines add up to the subtotal', 'To the cent.', [['Difference, cents', sumLines - q0.subtotal, 0]]);
+example('Material check', 'Counting what showed up', "12 boxes, as worked out above. Ticked at 12 boxes, then the room turns out to be 20' x 18': 307 x 1.1 / 23.64 = 14.29, so 15 boxes. The tick must come off.",
+  [['Needed', first.qty, '12 boxes'], ['Ticked', gotState(oj, first).ticked, true], ['After the change', orderItems(bigger)[0].qty, '15 boxes'], ['Still ticked', gotState(bigger, orderItems(bigger)[0]).ticked, false],
+    ['The text to send', orderText(oj), 'Material list\n\nLVP, Oak: 12 boxes (283.7 sq ft, at 23.64 sq ft each. Lot A12)']]);
+const bags = tidyJob({ id: 'b', extras: { prep: [{ id: 'a', name: 'Leveler', cls: 'mat', unit: 'bag', qty: '10' }, { id: 'b', name: 'Primer', cls: 'mat', unit: 'each', qty: '' }, { id: 'c', name: 'Grind high spots', cls: 'lab', unit: 'flat' }] } });
+example('Material check', 'Floor prep', 'Material to carry in is on the list. Work to do is not. A blank count says to ask instead of showing zero.',
+  [['Lines', orderItems(bags).length, 2], ['Leveler', orderItems(bags)[0].qty, '10 bags'], ['Primer', orderItems(bags)[1].qty, 'Ask how much']]);
+
+/* ---------- hours ---------- */
+
+const shift = (date, start, end, lunch = '', o = {}) => ({ id: `${date}${start}`, date, start, end, lunch, ...o });
+example('Hours', 'One day', '6:30 AM to 3:00 PM is 8 h 30 min. Less a 30 minute break = 8 hours. 6:00 PM to 2:30 AM the next morning is 8 h 30 min.',
+  [['Day shift, hours', H.shiftMinutes(shift('2026-12-21', '06:30', '15:00', '30')) / 60, 8], ['Night shift, hours', H.shiftMinutes(shift('2026-12-21', '18:00', '02:30')) / 60, 8.5], ['New Year\'s Eve night, hours', H.shiftMinutes(shift('2026-12-31', '22:00', '06:00')) / 60, 8],
+    ['Not finished yet', H.shiftMinutes(shift('2026-12-21', '06:30', '')), 0], ['Break longer than the day', H.shiftMinutes(shift('2026-12-21', '06:30', '07:00', '60')), 0], ['Shown as', H.hm(510), '8 h 30 min'], ['Just a quarter hour', H.hm(15), '15 min'], ['On the hour', H.hm(480), '8 h'], ['On a pay stub', H.decimal(495), '8.25'], ['Midnight', clock('00:15'), '12:15 AM'], ['Noon', clock('12:05'), '12:05 PM']]);
+example('Hours', 'Which week a day falls in', 'December 20, 2026 is a Sunday. In a Sunday week the 26th is the last day. In a Monday week the 20th still belongs to the week of the 14th. January 1, 2027 is a Friday.',
+  [['The 26th, Sunday week', H.weekOf('2026-12-26'), '2026-12-20'], ['The 20th, Sunday week', H.weekOf('2026-12-20'), '2026-12-20'], ['The 20th, Monday week', H.weekOf('2026-12-20', 1), '2026-12-14'], ['January 1, Sunday week', H.weekOf('2027-01-01'), '2026-12-27'], ['Last day of that week', H.addDays('2026-12-27', 6), '2027-01-02']]);
+const work = [...['20', '21', '22', '23', '24'].map((x) => shift(`2026-12-${x}`, '06:00', '15:30', '30')), shift('2026-12-19', '06:00', '15:00'), shift('2026-12-27', '06:00', '10:00')];
+const wk = H.weekTotals(work, '2026-12-20');
+example('Hours', 'Overtime counts past 40 in the week', 'Five days of 9 h 30 min less a 30 minute break = 5 x 9 = 45 hours, so 5 are past 40. The Saturday before and the Sunday after belong to other weeks. In a Monday week the 20th drops out and the 27th comes in: 4 x 9 + 4 = 40, so none are over.',
+  [['Hours', wk.total / 60, 45], ['Past 40', wk.over / 60, 5], ['Days in it', wk.shifts.length, 5], ['Exactly 40 is not over', H.weekTotals(work, '2026-12-21', 1).over, 0], ['Monday week, hours', H.weekTotals(work, '2026-12-21', 1).total / 60, 40], ['Weeks on file', H.weeks(work).join(' '), '2026-12-27 2026-12-20 2026-12-13']]);
+const pub = H.weekTotals([shift('2026-12-21', '06:00', '12:00', '', { public: true }), shift('2026-12-21', '13:00', '18:00', '', { public: true }), shift('2026-12-22', '06:00', '16:00')], '2026-12-20');
+example('Hours', 'Public jobs also show the time past 8 in a day', 'Monday on a school job: 6 + 5 = 11 hours, so 3 are past 8. Tuesday on a private job: 10 hours, which only counts toward the 40.',
+  [['Public work past 8, hours', pub.longDays / 60, 3], ['Hours', pub.total / 60, 21], ['Past 40', pub.over, 0], ['Any public work', pub.anyPublic, true], ['Any in the week above', wk.anyPublic, false]]);
+const mixed = H.mergeHours({ id: 'hours', list: [{ id: 'a', at: 5, end: '15:00' }, { id: 'b', at: 9, end: '14:00' }], ok: { x: true } }, { id: 'hours', list: [{ id: 'a', at: 8, end: '16:00' }, { id: 'b', at: 2, end: '12:00' }, { id: 'c', at: 1 }], ok: { y: true } });
+example('Hours', 'Adding a backup keeps every day', 'Days in both copies keep the newer one: a from the backup, b from the phone. Day c comes along.',
+  [['Days', mixed.list.length, 3], ['Day a ends', mixed.list.find((x) => x.id === 'a').end, '16:00'], ['Day b ends', mixed.list.find((x) => x.id === 'b').end, '14:00'], ['Pay stub ticks', Object.keys(mixed.ok).length, 2]]);
+
+/* ---------- tape practice ---------- */
+
+let tapeSeed = 7, tapeBad = 0, tapeOff = 0;
+const tapeRnd = () => { tapeSeed = (tapeSeed * 1103515245 + 12345) % 2147483648; return tapeSeed / 2147483648; };
+for (const [step] of LEVELS) for (let i = 0; i < 3000; i++) {
+  const k = Number(step), t9 = tapeQuestion(k, tapeRnd);
+  if (new Set(t9.options.map(markName)).size !== 4 || !t9.options.includes(t9.six) || t9.six % k || t9.six % 16 === 0) tapeBad++;
+  if (t9.from < 0 || t9.options.some((v) => v < t9.from * 16 || v > t9.from * 16 + 48)) tapeOff++;
+}
+example('Tape practice', 'Names of the marks', '52 sixteenths is 3 whole inches (48) and 4 more, which is 3 1/4". 9,000 random questions must each have four different answers, one of them right, all of them on the piece of tape shown.',
+  [['52 sixteenths', markName(52), '3 1/4"'], ['8 sixteenths', markName(8), '1/2"'], ['37 sixteenths', markName(37), '2 5/16"'], ['32 sixteenths', markName(32), '2"'], ['Longest mark', markSize(48), 5], ['Shortest mark', markSize(37), 1], ['Bad questions', tapeBad, 0], ['Answers off the picture', tapeOff, 0]]);
+
+/* ---------- lessons ---------- */
+
+const pages = [...STOPS, ...GUIDES], links = [...pages.flatMap((p) => p.from), ...NEW_JERSEY.flatMap((p) => p[2])];
+example('Lessons', 'Every page says where it came from', 'No page without a source, no broken link format, no two pages with one address, and a guide for each floor a helper lays on commercial jobs.',
+  [['Pages with no source', pages.filter((p) => !p.from.length).length + NEW_JERSEY.filter((p) => !p[2].length).length, 0], ['Links that are not https', links.filter(([, u]) => !/^https:\/\/[\w.-]+\/\S*$/.test(u)).length, 0], ['Repeated addresses', pages.length - new Set(pages.map((p) => p.id)).size, 0],
+    ['Floors without a guide', ['carpetTile', 'vct', 'lvt', 'lvp', 'sheet', 'carpet'].filter((k) => !guideFor(k)).length, 0], ['Repeated words', WORDS.length - new Set(WORDS.map(([w]) => w)).size, 0], ['Words in order', WORDS.every(([w], i) => !i || WORDS[i - 1][0].localeCompare(w, 'en', { sensitivity: 'base', ignorePunctuation: true }) <= 0), true],
+    ['Phone numbers that are not ten digits', CALLS.filter(([, , t]) => t.replace(/\D/g, '').length !== 10).length, 0], ['Repeated things in the bag', KIT.length - new Set(KIT).size, 0]]);
 
 /* ---------- pickleball ---------- */
 
@@ -328,37 +347,32 @@ example('Random checks', '2,000 random pickleball matches played to the end', 'P
 
 /* ---------- PDF and backup files ---------- */
 
-const pdfBytes = new Uint8Array(await quotePdf(qj, { name: 'Test Floors (& Co.)', phone: '555-0100' }).arrayBuffer());
-const raw = Array.from(pdfBytes, (b) => String.fromCharCode(b)).join('');
-const xrefAt = Number(raw.match(/startxref\n(\d+)/)[1]);
-const offs = [...raw.slice(xrefAt).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
-const ctx = document.createElement('canvas').getContext('2d');
-const sample = 'Install LVP, 247 sq ft: $1,891.62 (WAVE Typography)';
-const widths = [false, true].map((b) => { ctx.font = `${b ? 'bold ' : ''}100px Arial`; return Math.abs(ctx.measureText(sample).width - textWidth(sample, 100, b)); });
-ctx.fontKerning = 'none';
-const widthsNoKern = [false, true].map((b) => { ctx.font = `${b ? 'bold ' : ''}100px Arial`; return Math.abs(ctx.measureText(sample).width - textWidth(sample, 100, b)); });
-example('Files', 'The quote PDF is a valid file', 'Every entry in its index must point at the right place, and its letter widths must match the real font.',
-  [['Index points at the index', raw.slice(xrefAt, xrefAt + 4), 'xref'], ['Wrong entries', offs.filter((o, i) => !raw.startsWith(`${i + 1} 0 obj`, o)).length, 0],
-    ['Width error, regular (of 100)', Math.min(widths[0], widthsNoKern[0]), 0, 1], ['Width error, bold (of 100)', Math.min(widths[1], widthsNoKern[1]), 0, 1],
-    ['Markup is not mentioned', /markup/i.test(raw), false], ['Long words wrap', wrap('W'.repeat(200), 10, false, 300).every((l) => textWidth(l, 10) <= 300), true]]);
 const text = async (blob) => Array.from(new Uint8Array(await blob.arrayBuffer()), (b) => String.fromCharCode(b)).join('');
-const crew = await text(jobSheetPdf(tidyJob({ ...structuredClone(qj), name: 'Crew test', custom: [{ id: 'c', name: 'Haul trash', unit: 'flat' }], materials: [...qj.materials, { id: 'k', kind: 'carpet', trim: '6' }], rooms: [...qj.rooms, { ...Lroom, id: 'z', matId: 'k' }] })));
-const crewAt = Number(crew.match(/startxref\n(\d+)/)[1]);
-const crewIndex = [...crew.slice(crewAt).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
-example('Files', 'The job sheet for the crew', 'A valid file with the rooms and the cut list, and nothing about money.',
-  [['Wrong entries', crewIndex.filter((o, i) => !crew.startsWith(`${i + 1} 0 obj`, o)).length, 0], ['Has the cut list', crew.includes('Cut list: Carpet'), true], ['Dollar signs on it', /\$|markup|deposit/i.test(crew), false]]);
-const frozen = { lines: quoteLines(qj), totals: quoteTotals(qj), signed: { name: 'Pat Example', date: '2026-12-23', ink: { w: 1000, h: 500, lines: [[10, 10, 200, 300], [400, 400]] } } };
-const later = structuredClone(qj);
-later.prices['l:m'].price = '99';
-const kept = await text(quotePdf(later, {}, null, frozen)), bill = await text(quotePdf({ ...qj, payments: paidJob.payments }, {}, null, { invoice: true }));
-example('Files', 'The signed copy and the invoice', 'The signed copy still prints 1,891.62 after a price changes later. The invoice asks for 445.81 and has no signature line.',
-  [['Signed total', kept.includes('($1,891.62)'), true], ['Signer named', kept.includes('Accepted by Pat Example'), true], ['Balance on the invoice', bill.includes('($445.81)'), true], ['Signature line on the invoice', bill.includes('Accepted by'), false]]);
-const oldJob = tidyJob({ id: 'o', type: 'residential', name: 'From version 1.0.0', rooms: structuredClone(qj.rooms), materials: structuredClone(qj.materials), trims: [{ id: 't', name: 'Quarter round', waste: '10' }], prices: structuredClone(qj.prices), quote: structuredClone(qj.quote) });
-example('Files', 'A job saved by the first version still opens', 'Its measurements and money stay the same, and the new parts start out empty.',
-  [['Materials, $', quoteTotals(oldJob).mat / 100, 1119.97, 0.0001], ['Payments, tests, to-dos', oldJob.payments.length + oldJob.approvals.length + oldJob.todo.length, 0], ['Trim still in every room, ft', C.trimResult(oldJob.trims[0], oldJob).lf, 76]]);
+const wrongEntries = (raw) => {
+  const at = Number(raw.match(/startxref\n(\d+)/)[1]);
+  const index = [...raw.slice(at).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+  return raw.startsWith('xref', at) && index.length ? index.filter((o, i) => !raw.startsWith(`${i + 1} 0 obj`, o)).length : 'no index';
+};
+const full = tidyJob({ id: 's', name: 'Crew (test) job', address: '1 Main St', lead: 'Pat Example', leadPhone: '555-0100', date: '2026-12-28', time: '06:30', notes: 'Use the back door', safe: { old: 'yes' },
+  asks: [{ id: '1', text: 'Which way do the arrows go?' }, { id: '2', text: 'Already answered', done: true }], todo: [{ id: '1', text: 'Count the cartons' }], extras: { prep: [{ id: 'p', name: 'Leveler', cls: 'mat', unit: 'bag', qty: '10' }] },
+  areas: [{ id: 'A', name: 'Phase 1' }], rooms: [{ ...odd, id: 'y', matId: 'm', areaId: 'A' }, { ...Lroom, id: 'z', matId: 'k', areaId: 'gone' }], materials: [{ id: 'm', kind: 'lvp', name: 'Oak', waste: '10', box: '23.64' }, { id: 'k', kind: 'carpet', trim: '3' }],
+  moisture: [{ id: 'q', date: '2026-12-23', method: 'rh', value: '81', limit: '80', place: 'Hall' }],
+  quote: { scope: 'Old quote words', terms: 'Net 30' }, prices: { 'm:m': { price: '3.29' } }, custom: [{ id: 'c', name: 'Trip charge' }], payments: [{ amount: '500' }] });
+const ctx = document.createElement('canvas').getContext('2d');
+const sample = 'Install LVP, 247 sq ft: 20\' 6" (WAVE Typography)';
+const off = (kern) => [false, true].map((b) => { ctx.fontKerning = kern; ctx.font = `${b ? 'bold ' : ''}100px Arial`; return Math.abs(ctx.measureText(sample).width - textWidth(sample, 100, b)); });
+const [kerned, plainly] = [off('auto'), off('none')];
+const crew = await text(jobSheetPdf(full)), damp = await text(moisturePdf(full));
+example('Files', 'The job sheet for the lead', 'A valid file with the rooms, the cuts and the questions still open. A room whose area was removed is still on it. Nothing left over from version 1 about money.',
+  [['Wrong entries', wrongEntries(crew), 0], ['Cut list', crew.includes('Cut list: Carpet'), true], ['Open question', crew.includes('Which way do the arrows go?'), true], ['Answered question', crew.includes('Already answered'), false], ['Start time', crew.includes('December 28, 2026, 6:30 AM'), true],
+    ['Old floor warning', crew.includes('Old floor: not cleared yet'), true], ['Leveler', crew.includes('(Leveler, 10 bags)'), true], ['Room with no area', crew.includes('Other areas'), true], ['Money on it', /\$|3\.29|quote|trip charge|net 30|deposit/i.test(crew), false],
+    ['Width error, regular (of 100)', Math.min(kerned[0], plainly[0]), 0, 1], ['Width error, bold (of 100)', Math.min(kerned[1], plainly[1]), 0, 1], ['Long words wrap', wrap('W'.repeat(200), 10, false, 300).every((l) => textWidth(l, 10) <= 300), true]]);
+example('Files', 'The moisture log', 'A valid file. 81 against a limit of 80 is over.', [['Wrong entries', wrongEntries(damp), 0], ['Reading', damp.includes('81 % RH'), true], ['Verdict', damp.includes('Over limit'), true]]);
+const oldJob = tidyJob({ id: 'o', type: 'residential', status: 'quoted', name: 'From version 1', rooms: [{ ...odd, id: 'r0', matId: 'm' }], materials: [{ id: 'm', kind: 'lvp', trim: '6', waste: '10', box: '23.64' }], trims: [{ id: 't', name: 'Quarter round', waste: '10' }], extras: { tearOn: true }, prices: { x: { price: '3.29' } }, quote: { scope: 'Kept' } });
+example('Files', 'A job saved by version 1 still opens', 'Its measurements and boxes stay the same. The quote is kept in the file but never shown. A tear-out job now starts with the old floor question set to yes.',
+  [['Boxes', C.materialResult(oldJob.materials[0], oldJob).boxes, 12], ['Base in every room, ft', C.trimResult(oldJob.trims[0], oldJob).lf, 76], ['Status', oldJob.status, 'scheduled'], ['Quote still in the file', oldJob.quote.scope, 'Kept'], ['Old floor', oldJob.safe.old, 'yes'], ['Cleared', oldJob.safe.ok, false], ['Questions and to-dos', oldJob.asks.length + oldJob.todo.length, 0]]);
 const refuse = (text) => { try { readBackup(text); return 'accepted'; } catch { return 'refused'; } };
 example('Files', 'Restore refuses files that are not backups', 'A wrong or damaged file must be refused before anything changes.',
   [['Not JSON', refuse('hello'), 'refused'], ['Some other app', refuse('{"app":"x","jobs":[]}'), 'refused'], ['Newer version', refuse('{"app":"squared-up","version":9,"jobs":[]}'), 'refused'], ['Real, empty backup', refuse('{"app":"squared-up","version":1,"jobs":[]}'), 'accepted']]);
-void Pdf;
 
 export default results;

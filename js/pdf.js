@@ -1,5 +1,5 @@
-// A small PDF writer, so quotes work with no signal and no outside service.
-// Letter pages, built-in Helvetica, and an optional JPEG logo.
+// A small PDF writer, so job sheets work with no signal and no outside service.
+// Letter pages and built-in Helvetica.
 
 const REG = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
@@ -52,7 +52,6 @@ export class Pdf {
     this.H = 792;
     this.title = title;
     this.pages = [];
-    this.image = null;
     this.page();
   }
   page() { this.ops = []; this.pages.push(this.ops); }
@@ -74,17 +73,13 @@ export class Pdf {
     const path = points.map(([x, y], i) => `${f(x)} ${f(this.H - y)} ${i ? 'l' : 'm'}`).join(' ');
     this.ops.push(`q 1 J 1 j ${width} w ${dash ? `[${dash.join(' ')}] 0 d ` : ''}${fill ? `${rgb(fill)} rg ` : ''}${stroke ? `${rgb(stroke)} RG ` : ''}${path} ${closed ? 'h ' : ''}${fill ? (stroke ? 'B' : 'f') : 'S'} Q`);
   }
-  jpeg(img, x, y, w, h) {
-    this.image = img;
-    this.ops.push(`q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(this.H - y - h)} cm /Im1 Do Q`);
-  }
 
   build() {
     const enc = new TextEncoder(), parts = [], offsets = [];
     let size = 0;
     const push = (d) => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); size += b.length; };
     const obj = (n, body) => { offsets[n] = size; push(`${n} 0 obj\n${body}\nendobj\n`); };
-    const n = this.pages.length, first = this.image ? 7 : 6;
+    const n = this.pages.length, first = 6;
     push('%PDF-1.4\n');
     push(new Uint8Array([37, 226, 227, 207, 211, 10]));
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
@@ -92,17 +87,9 @@ export class Pdf {
     obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
     obj(5, `<< /Title <${bytes(this.title).map((b) => b.toString(16).padStart(2, '0')).join('')}> >>`);
-    if (this.image) {
-      const { data, w, h } = this.image;
-      offsets[6] = size;
-      push(`6 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`);
-      push(data);
-      push('\nendstream\nendobj\n');
-    }
     this.pages.forEach((ops, i) => {
       const id = first + i * 2, body = ops.join('\n');
-      const image = this.image ? ' /XObject << /Im1 6 0 R >>' : '';
-      obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Contents ${id + 1} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${image} >> >>`);
+      obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Contents ${id + 1} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>`);
       obj(id + 1, `<< /Length ${enc.encode(body).length} >>\nstream\n${body}\nendstream`);
     });
     const at = size, count = offsets.length;
@@ -131,12 +118,11 @@ export class Flow {
     this.doc.text(title, this.left + 8, this.y + 14, { bold: true });
     this.y += 26;
   }
-  footer(text, color) {
+  footer(color) {
     const { doc } = this, count = doc.pages.length;
     doc.pages.forEach((ops, i) => {
       doc.ops = ops;
       if (count > 1) doc.text(`Page ${i + 1} of ${count}`, this.right, 764, { size: 8.5, color, align: 'right' });
-      if (text) doc.text(text, this.left, 764, { size: 8.5, color });
     });
   }
 }

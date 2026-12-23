@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Squared Up",
   "short_name": "Squared Up",
-  "description": "Measure floors, work out materials and write quotes on the job site.",
+  "description": "Measure, check materials, log hours and learn the work on commercial flooring jobs.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

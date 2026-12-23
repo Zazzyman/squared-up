@@ -1,16 +1,17 @@
 // What is loaded in memory, and saving it as he types.
 
-import { all, del, get, put, shrink, tidyJob, uid } from './store.js';
-import { defaultTrim } from './calc.js';
+import { all, del, get, put, shrink, tidyHours, tidyJob, uid } from './store.js';
+import { CUT_EXTRA } from './calc.js';
 
-export const S = {
-  jobs: [], matches: [],
-  settings: { id: 'settings', biz: {}, next: 1 },
-  book: { id: 'book', prices: {} },
+const fresh = () => ({
+  settings: { id: 'settings', weekStart: 0 },
+  hours: { id: 'hours', list: [], ok: {} },
+  kit: { id: 'kit', list: null }, // what goes in his bag
   live: { id: 'live', cfg: null, events: [] },
   tools: { id: 'tools' }, // what was last typed on the Tools screens
   backup: { id: 'backup', at: 0, changes: 0 },
-};
+});
+export const S = { jobs: [], matches: [], ...fresh() };
 
 let onError = () => {};
 export const whenSaveFails = (fn) => { onError = fn; };
@@ -19,9 +20,10 @@ export async function load() {
   const [jobs, matches, meta] = await Promise.all([all('jobs'), all('matches'), all('meta')]);
   S.jobs = jobs.map(tidyJob);
   S.matches = matches;
-  for (const m of meta) if (['settings', 'book', 'live', 'backup', 'tools'].includes(m.id)) S[m.id] = { ...S[m.id], ...m };
-  S.settings.biz ||= {};
-  S.book.prices ||= {};
+  const start = fresh(); // so nothing from before a restore stays on the screen
+  Object.assign(S, start);
+  for (const m of meta) if (Object.hasOwn(start, m.id)) S[m.id] = { ...S[m.id], ...m };
+  S.hours = tidyHours(S.hours);
 }
 
 const waiting = new Map();
@@ -50,27 +52,22 @@ export function touch(job) { job.updated = Date.now(); save('jobs', job); countC
 export const job = (id) => S.jobs.find((j) => j.id === id);
 export const today = () => new Date().toLocaleDateString('en-CA');
 
-export function createJob(type) {
-  const st = S.settings, now = Date.now();
+// The lead is usually the same person as last time, so it is filled in from the newest job that has one.
+export function createJob() {
+  const now = Date.now(), last = S.jobs.filter((x) => x.lead || x.leadPhone).sort((a, b) => b.created - a.created)[0];
   const j = tidyJob({
-    id: uid(), type, created: now, updated: now,
-    trims: type === 'commercial' ? [{ id: uid(), name: 'Cove base', waste: '10', pack: '120', tube: '50', manual: '' }] : [],
-    quote: {
-      number: String(st.next || 1), date: today(), valid: st.valid || '', markup: st.markup || '', markupOn: st.markupOn || 'mat',
-      tax: st.tax || '', taxOn: st.taxOn || 'mat', dep: st.dep || '', depMode: 'pct', scope: '', terms: st.terms || '', detail: 'lines', showRooms: false,
-    },
+    id: uid(), type: 'commercial', created: now, updated: now, status: 'scheduled', lead: last?.lead, leadPhone: last?.leadPhone,
+    trims: [{ id: uid(), name: 'Cove base', waste: '10', pack: '120', tube: '50', manual: '' }],
   });
-  st.next = (Number(st.next) || 1) + 1;
   S.jobs.push(j);
-  save('meta', st);
   touch(j);
   return j;
 }
 
-export function newMaterial(kind, info, type) {
+export function newMaterial(kind, info) {
   return {
     id: uid(), kind, name: '', pattern: 'straight', waste: String(info.waste ?? ''), box: info.box ? String(info.box) : '', attic: '',
-    rollWid: { ft: String(info.rollFt || 12), in: '', fr: 0 }, rollLen: { ft: '', in: '', fr: 0 }, trim: String(defaultTrim(type)), loss: String(info.loss ?? 0), repeat: '', extra: '', tseam: false,
+    rollWid: { ft: String(info.rollFt || 12), in: '', fr: 0 }, rollLen: { ft: '', in: '', fr: 0 }, trim: String(CUT_EXTRA), loss: String(info.loss ?? 0), repeat: '', extra: '', tseam: false,
     under: { on: false, name: '', cover: '', waste: '10' }, adh: { on: false, name: '', rate: '', unit: 'gallon', size: '' },
     trans: [], stick: { ft: '', in: '', fr: 0 },
   };
@@ -108,21 +105,19 @@ export async function removeJob(j) {
   S.jobs = S.jobs.filter((x) => x !== j);
   waiting.delete(`jobs/${j.id}`);
   await del('jobs', j.id);
+  for (const e of S.hours.list) if (e.jobId === j.id) { e.site = j.name || e.site; save('meta', S.hours); } // the hours worked there stay
   for (const id of [...j.photos, ...j.rooms.flatMap((r) => r.photos)]) await del('photos', id);
   countChange();
 }
 
 export async function copyJob(j) {
   const c = tidyJob(structuredClone(j));
-  const st = S.settings;
-  Object.assign(c, { id: uid(), name: `${j.name || 'Job'} (copy)`, status: 'quoted', date: '', dateEnd: '', created: Date.now(), photos: [], moisture: [], got: {}, payments: [], approvals: [], invoice: {} });
-  c.todo.forEach((t) => { t.done = false; });
-  c.custom = c.custom.filter((x) => !x.change); // changes belong to the job they were agreed on
+  for (const k of ['quote', 'prices', 'payments', 'approvals', 'invoice', 'custom']) delete c[k]; // left over from version 1
+  Object.assign(c, { id: uid(), name: `${j.name || 'Job'} (copy)`, status: 'scheduled', date: '', dateEnd: '', created: Date.now(), photos: [], moisture: [], asks: [], got: {}, safe: { old: '', ok: false, who: '' } });
+  c.extras.tearOn = false;
+  for (const x of [...c.todo, ...c.extras.prep]) x.done = false;
   c.rooms.forEach((r) => { r.photos = []; });
-  c.quote = { ...c.quote, number: String(st.next || 1), date: today(), sent: '' };
-  st.next = (Number(st.next) || 1) + 1;
   S.jobs.push(c);
-  save('meta', st);
   touch(c);
   return c;
 }

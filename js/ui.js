@@ -1,6 +1,7 @@
 // Shared screen pieces. All text goes in as text, never as HTML.
 
 import { addPhotos, photoFile, photoUrl, removePhoto } from './state.js';
+import { uid } from './store.js';
 
 export function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -24,12 +25,12 @@ export function s(tag, attrs = {}, ...kids) {
 const ICONS = {
   jobs: 'M9 4h6v3H9zM9 5H6v15h12V5h-3M9 12h6M9 16h4', ruler: 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2',
   layers: 'M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5', tools: 'M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z',
-  dollar: 'M12 3v18M16.5 7.5C15.5 6 14 5.5 12 5.5c-2.500 0-4.500 1.200-4.500 3.200C7.500 13 16.500 11 16.500 15.300c0 2-2 3.200-4.500 3.200-2.200 0-3.800-.7-4.800-2.300',
   ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 8h.01M15 8h.01M12 12h.01M8 14h.01M16 14h.01M12 17h.01', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', share: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', undo: 'M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4',
   pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4', phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2',
-  check: 'M5 13l4 4L19 7', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chat: 'M4 5h16v11H10l-5 4v-4H4z', pen: 'M4 20l1-4L16 5l3 3L8 19zM13 8l3 3', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
+  check: 'M5 13l4 4L19 7', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chat: 'M4 5h16v11H10l-5 4v-4H4z', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.500 2', book: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2v14', stop: 'M8.500 3h7L21 8.500v7L15.500 21h-7L3 15.500v-7zM12 8v5M12 16h.01', bag: 'M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2',
 };
 export const icon = (n) => s('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[n] }));
 
@@ -96,6 +97,8 @@ export function pickList(o, k, label, options, after) {
 export const toggle = (o, k, label, note, after) => h('label', { class: 'sw' }, h('span', {}, label, note && h('small', {}, note)),
   h('input', { type: 'checkbox', role: 'switch', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; if (after) after(); else changed(); } }));
 
+export const picker = (o, k, label, type, x = {}) => field(label, h('input', { type, value: o[k] ?? '', onchange: (e) => { o[k] = e.target.value; changed(); x.after?.(); } }), x.hint); // the phone's own date or time wheel
+
 export const btn = (label, onclick, cls = '', ic) => h('button', { type: 'button', class: `btn ${cls}`, onclick }, ic && icon(ic), label);
 export const iconBtn = (ic, label, onclick, cls = '') => h('button', { type: 'button', class: `icon ${cls}`, 'aria-label': label, onclick }, icon(ic));
 export const card = (title, ...kids) => h('section', { class: 'card' }, title && h('h2', {}, title), ...kids);
@@ -103,6 +106,7 @@ export const msg = (kind, ...t) => h('p', { class: `msg ${kind}` }, ...t);
 export const note = (...t) => h('p', { class: 'note' }, ...t);
 export const rows = (list) => h('dl', { class: 'res' }, list.filter(Boolean).map(([a, b, key]) => h('div', { class: key ? 'key' : '' }, h('dt', {}, a), h('dd', {}, b))));
 export const n = (x, places = 1) => x.toLocaleString('en-US', { maximumFractionDigits: places });
+export const link = (href, label) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
 export const tape = (list) => live(() => h('dl', {}, list().map(([v, u]) => h('div', {}, h('dt', {}, u), h('dd', {}, v)))), 'div', 'tape');
 
 // A big row to tick off. The whole row is the button.
@@ -120,48 +124,19 @@ export function drop(o, k, item, what) {
   undoShown = true;
 }
 export const dropBtn = (o, k, item, what, label = `Remove ${what.toLowerCase()}`) => iconBtn('trash', label, () => drop(o, k, item, what), 'del');
-export function forgetUndo() { if (undoShown) document.getElementById('toast')?.replaceChildren(); undoShown = false; } // it only makes sense on the screen it happened on
 
-/* ---------- signing with a finger ---------- */
-
-export function signPad(onInk) {
-  const lines = [], W = 1000, H = 500;
-  let line = null, id = null;
-  const pad = h('canvas', { class: 'pad', role: 'img', 'aria-label': 'Sign here with a finger' });
-  const paint = () => {
-    const k = pad.width / W, g = pad.getContext('2d');
-    g.clearRect(0, 0, pad.width, pad.height);
-    Object.assign(g, { lineWidth: 7 * k, lineCap: 'round', lineJoin: 'round', strokeStyle: '#10202b' });
-    for (const l of lines) {
-      g.beginPath();
-      g.moveTo(l[0] * k, l[1] * k);
-      if (l.length === 2) g.lineTo(l[0] * k + 0.1, l[1] * k);
-      for (let i = 2; i < l.length; i += 2) g.lineTo(l[i] * k, l[i + 1] * k);
-      g.stroke();
-    }
-  };
-  const add = (e) => {
-    const r = pad.getBoundingClientRect();
-    const x = Math.round(Math.min(W, Math.max(0, ((e.clientX - r.left) / r.width) * W))), y = Math.round(Math.min(H, Math.max(0, ((e.clientY - r.top) / r.height) * H)));
-    if (line.length && Math.hypot(x - line.at(-2), y - line.at(-1)) < 4) return;
-    line.push(x, y);
-  };
-  const end = (e) => { if (e.pointerId === id) { line = null; id = null; onInk(lines); } };
-  pad.addEventListener('pointerdown', (e) => {
-    if (id !== null) return; // a palm or second finger
-    id = e.pointerId;
-    try { pad.setPointerCapture(id); } catch { /* still draws while the finger stays on the pad */ }
-    line = [];
-    lines.push(line);
-    add(e);
-    paint();
-  });
-  pad.addEventListener('pointermove', (e) => { if (line && e.pointerId === id) { (e.getCoalescedEvents?.() || []).concat(e).forEach(add); paint(); } });
-  pad.addEventListener('pointerup', end);
-  pad.addEventListener('pointercancel', end);
-  new ResizeObserver(() => { const w = Math.round(pad.clientWidth * (devicePixelRatio || 1)); if (w && w !== pad.width) { pad.width = w; pad.height = Math.round((w * H) / W); paint(); } }).observe(pad);
-  return { pad, clear() { lines.length = 0; paint(); onInk(lines); }, ink: () => ({ w: W, h: H, lines: structuredClone(lines) }), empty: () => !lines.some((l) => l.length > 4) };
+// A list to add to and tick off: to-dos, questions, the bag, floor prep.
+export function checklist(o, k, { id, label, ph, more = [], make = (text) => ({ text }), extra, open = [] }) {
+  const add = (item) => { o[k].push({ id: uid(), done: false, ...item }); redraw(); };
+  const box = h('input', { id, 'aria-label': label, placeholder: ph, autocomplete: 'off', enterkeyhint: 'done', maxlength: 200, onkeydown: (e) => { if (e.key === 'Enter') typed(); } });
+  const typed = () => { const t = box.value.trim(); if (t) { add(make(t)); document.getElementById(id)?.focus(); } };
+  const name = (t) => t.text ?? t.name ?? '', left = more.filter((m) => !o[k].some((x) => name(x) === name(m)));
+  return [open,
+    o[k].length > 0 && h('div', { class: 'stack' }, o[k].map((t) => [h('div', { class: 'row' }, tick(t.done, name(t), null, () => { t.done = !t.done; redraw(); }), dropBtn(o, k, t, 'Item', `Remove ${name(t)}`)), extra?.(t)])),
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, box), btn('Add', typed)),
+    left.length > 0 && h('div', { class: 'chips scroll' }, left.map((m) => h('button', { type: 'button', class: 'chip', onclick: () => add(m) }, `+ ${name(m)}`)))];
 }
+export function forgetUndo() { if (undoShown) document.getElementById('toast')?.replaceChildren(); undoShown = false; } // it only makes sense on the screen it happened on
 
 /* ---------- sheets and messages ---------- */
 

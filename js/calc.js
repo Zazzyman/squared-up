@@ -49,22 +49,19 @@ export const KINDS = {
   laminate: { name: 'Laminate', waste: 10 },
   tile: { name: 'Tile', waste: 10 },
 };
-export const KIND_ORDER = {
-  commercial: ['carpetTile', 'vct', 'lvt', 'sheet', 'carpet', 'lvp', 'tile', 'hardwood', 'laminate'],
-  residential: ['carpet', 'lvp', 'hardwood', 'laminate', 'tile', 'sheet', 'lvt', 'carpetTile', 'vct'],
-};
+// The order they are offered in, most common on commercial jobs first.
+export const KIND_ORDER = ['carpetTile', 'vct', 'lvt', 'sheet', 'carpet', 'lvp', 'tile', 'hardwood', 'laminate'];
 export const PATTERNS = {
   straight: { name: 'Straight', waste: null },
   diagonal: { name: 'Diagonal', waste: 15 },
   herringbone: { name: 'Herringbone', waste: 20 },
 };
 export const patternWaste = (kind, pattern) => PATTERNS[pattern]?.waste ?? KINDS[kind].waste ?? 10;
-// CRI 104 5.1: roll length at least 3 in. over the measurement. CRI 105 5.3: 3 in. at each wall.
-export const defaultTrim = (type) => (type === 'commercial' ? 3 : 6);
+export const CUT_EXTRA = 3; // CRI 104 5.1: cut the roll at least 3 in. longer than the measurement
 
 /* ---------- rooms and stairs ---------- */
 
-// Hotel rooms, offices, apartments: measure one, then say how many are exactly alike.
+// Hotel rooms, offices, classrooms: measure one, then say how many are exactly alike.
 export const roomQty = (r) => Math.min(500, Math.max(1, Math.floor(num(r.qty))));
 
 // Everything here is for all of the rooms that are alike, except oneSqft.
