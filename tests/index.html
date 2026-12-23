@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Squared Up worked examples</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 20px 16px 60px; color: #10202b; background: #f4f7f8; }
+  h1 { margin: 0 0 4px; } h2 { margin: 32px 0 8px; }
+  article { background: #fff; border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  h3 { margin: 0 0 4px; font-size: 1.05rem; } p { margin: 0 0 8px; color: #51636f; }
+  table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 5px 8px 5px 0; border-top: 1px solid #dde4e8; vertical-align: top; font-variant-numeric: tabular-nums; }
+  p a { display: inline-block; padding: 10px 0; font-weight: 600; color: #1550b8; }
+  .ok { color: #1b7a43; font-weight: 600; } .bad { color: #b3261e; font-weight: 700; }
+</style>
+</head>
+<body>
+<p><a href="../index.html#/settings">Back to Squared Up</a></p>
+<h1>Worked examples</h1>
+<p id="sum">Running…</p>
+<main id="out"></main>
+<script type="module">
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const show = (v) => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : String(v));
+  try {
+    const { default: results } = await import('./tests.js');
+    let group = '', pass = 0, fail = 0;
+    for (const r of results) {
+      if (r.group !== group) { group = r.group; out.append(el('h2', group)); }
+      const a = el('article'), t = el('table'), head = el('tr');
+      head.append(el('th', 'Check'), el('th', 'By hand'), el('th', 'App'), el('th', ''));
+      t.append(head);
+      for (const c of r.checks) {
+        const row = el('tr');
+        row.append(el('td', c.what), el('td', show(c.want)), el('td', show(c.got)), el('td', c.ok ? 'Match' : 'WRONG', c.ok ? 'ok' : 'bad'));
+        t.append(row);
+        if (c.ok) pass++; else fail++;
+      }
+      a.append(el('h3', r.title), el('p', r.hand), t);
+      out.append(a);
+    }
+    sum.textContent = `${pass} checks match, ${fail} wrong, in ${results.length} examples.`;
+    document.title = fail ? 'FAIL' : 'PASS';
+  } catch (e) { sum.textContent = `Could not run: ${e.stack}`; document.title = 'FAIL'; }
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+// Keeps a full copy of the app on the phone, so it opens with no signal.
+// Change VERSION whenever any file below changes. That is what tells phones to update.
+
+const VERSION = '1.0.0';
+const CACHE = `squared-up-${VERSION}`;
+const FILES = [
+  'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/app.js', 'js/calc.js', 'js/pdf.js', 'js/pickle.js', 'js/quote-pdf.js', 'js/quote.js', 'js/sketch.js', 'js/sources.js', 'js/state.js', 'js/store.js',
+  'js/ui.js', 'js/views-jobs.js', 'js/views-pickle.js', 'js/views-settings.js', 'js/views-work.js',
+  'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tests/index.html', 'tests/tests.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('squared-up-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('message', (e) => { if (e.data === 'go') self.skipWaiting(); });
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url), home = new URL('./', self.location).pathname;
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(home)) return;
+  const path = url.pathname.slice(home.length);
+  const want = path === '' ? 'index.html' : path.endsWith('/') ? `${path}index.html` : path;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(want)).then((hit) => hit || fetch(e.request)));
+});

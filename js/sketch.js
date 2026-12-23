@@ -1,0 +1,62 @@
+// To-scale sketches drawn from the typed numbers: the room, its seams, and the cuts on the roll.
+
+import { ftIn, inches } from './calc.js';
+import { s } from './ui.js';
+
+const pts = (p) => p.map((q) => q.join(',')).join(' ');
+
+export function roomSketch(r, cuts) {
+  const L = inches(r.len), W = inches(r.wid);
+  if (!L || !W) return null;
+  let nl = r.shape === 'L' ? inches(r.notchLen) : 0, nw = r.shape === 'L' ? inches(r.notchWid) : 0;
+  if (!nl || !nw || nl >= L || nw >= W) nl = nw = 0;
+  const outline = nl ? [[0, 0], [L - nl, 0], [L - nl, nw], [L, nw], [L, W], [0, W]] : [[0, 0], [L, 0], [L, W], [0, W]];
+  const add = [], cut = [];
+  let atBottom = L * 0.04, atLeft = W * 0.04, atMid = L * 0.2, atTop = (L - nl) * 0.12, minX = 0, maxY = W;
+  for (const p of r.pieces) {
+    const a = inches(p.len), b = inches(p.wid);
+    if (!a || !b) continue;
+    if (p.type !== 'cutout') {
+      if (p.wall === 'wid') { add.push([-b, atLeft, b, a]); atLeft += a + W * 0.04; minX = Math.min(minX, -b); } else { add.push([atBottom, W, a, b]); atBottom += a + L * 0.04; maxY = Math.max(maxY, W + b); }
+      maxY = Math.max(maxY, atLeft);
+    } else if (p.place === 'angle') cut.push([[L, W], [L - a, W], [L, W - b]]);
+    else {
+      const [x, y] = p.place === 'corner' ? [0, 0] : p.place === 'wall' ? [atTop, 0] : [atMid, nl ? (W + nw) / 2 - b / 2 : W / 2 - b / 2];
+      if (p.place === 'middle') atMid += a + L * 0.06;
+      if (p.place === 'wall') atTop += a + L * 0.04;
+      cut.push([[x, y], [x + a, y], [x + a, y + b], [x, y + b]]);
+    }
+  }
+  const maxX = Math.max(L, atBottom), size = Math.max(maxX - minX, maxY), f = size / 15, pad = f * 1.7;
+  const lines = [];
+  if (cuts?.main) {
+    for (const m of cuts.main.seams) {
+      lines.push(cuts.dir === 'len' ? s('line', { class: 'seam', x1: 0, x2: m.len, y1: W - m.at, y2: W - m.at }) : s('line', { class: 'seam', x1: m.at, x2: m.at, y1: W, y2: W - m.len }));
+    }
+    const a = f * 1.6, cx = L * 0.1 + a, cy = W * 0.86; // arrow shows which way the pile runs
+    lines.push(s('path', { class: 'arrow', d: cuts.dir === 'len' ? `M${cx - a} ${cy}h${a * 2}m${-f * 0.5} ${-f * 0.5}l${f * 0.5} ${f * 0.5}l${-f * 0.5} ${f * 0.5}` : `M${cx} ${cy}v${-a * 2}m${-f * 0.5} ${f * 0.5}l${f * 0.5} ${-f * 0.5}l${f * 0.5} ${f * 0.5}` }));
+  }
+  const label = (x, y, t, o = {}) => s('text', { x, y, 'font-size': f, 'text-anchor': 'middle', ...o }, t);
+  return s('svg', { class: 'sketch', viewBox: `${minX - f * 0.4} ${-pad} ${maxX - minX + pad + f * 0.4} ${maxY + pad + f * 0.4}`, role: 'img', 'aria-label': `Sketch of ${r.name || 'the room'}, ${ftIn(L)} by ${ftIn(W)}` },
+    s('polygon', { class: 'floor', points: pts(outline) }),
+    add.map(([x, y, w, k]) => s('rect', { class: 'add', x, y, width: w, height: k })),
+    cut.map((p) => s('polygon', { class: 'cut', points: pts(p) })), lines,
+    label((L - nl) / 2, -f * 0.5, ftIn(L - nl)),
+    label(L + f * 0.55, (W + nw) / 2, ftIn(W - nw), { transform: `rotate(90 ${L + f * 0.55} ${(W + nw) / 2})` }));
+}
+
+export function shelfSketch(shelf, R, longest) {
+  let y = 0;
+  const k = Math.min(320 / longest, 120 / R); // every cut on the page is drawn to the same scale
+  return s('svg', { class: 'shelf', width: shelf.l * k, height: R * k, viewBox: `0 0 ${shelf.l * k} ${R * k}`, 'aria-hidden': 'true' }, shelf.cols.map((c) => {
+    let x = 0;
+    const top = y * k;
+    y += c.w;
+    return c.items.map((p) => {
+      const w = p.l * k, t = p.w * k;
+      const g = [s('rect', { class: 'p', x, y: top, width: w, height: t }), t > 18 && w > 84 && s('text', { x: x + w / 2, y: top + t / 2 + 4.5, 'font-size': 13, 'text-anchor': 'middle', fill: 'currentColor' }, `${ftIn(p.w)} x ${ftIn(p.l)}`)];
+      x += w;
+      return g;
+    });
+  }));
+}

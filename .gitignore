@@ -1,0 +1,8 @@
+# Editor and system leftovers
+.DS_Store
+Thumbs.db
+*.log
+
+# Backups hold customer details. Never commit one.
+squared-up-backup-*.json
+Quote-*.pdf
