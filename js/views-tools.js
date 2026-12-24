@@ -1,36 +1,28 @@
 // Quick answers that need no job: tape math, timers, areas, corners, edge rows and leveler bags. Also what goes in his bag.
 
 import { dim, evenMarks, ftIn, inches, levelerBags, num, rowLayout, sixteenths, squareCheck, tapeSum, up } from './calc.js';
-import { S, createJob, save, touch } from './state.js';
+import { S, save } from './state.js';
 import { KIT } from './learn.js';
 import { uid } from './store.js';
-import { btn, card, checklist, dims, dropBtn, every, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, s, tape, text, tile, toast } from './ui.js';
+import { app, btn, card, checklist, dims, dropBtn, every, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, s, sheet, stack, tape, text, toast } from './ui.js';
+import { startJob } from './views-jobs.js';
 import { stayAwake } from './views-pickle.js';
-import { tapeDrawing } from './views-drills.js';
-import { tapeScene } from './scenes.js';
 
-// Small line drawings for the tiles: the thing itself, then the yellow part.
-const line = (d, on, words) => s('svg', { class: 'mini', viewBox: '0 0 84 64' }, s('path', { d }), s('path', { class: 'on', d: on }), words.map(([x, y, t]) => s('text', { x, y, 'font-size': 13, 'text-anchor': 'middle' }, t)));
-const LIST = [
-  ['math', '7 3/8 + 5', 'Tape math', 'Add, take away and split feet, inches and sixteenths'],
-  ['timers', '15:00', 'Timers', 'Glue, primer, mixing, breaks'],
-  ['area', "12' x 9'", 'Add up areas', 'As many as you like'],
-  ['square', () => line('M14 48V12L70 48z', 'M14 40h8v8', [[8, 34, '3'], [42, 60, '4'], [48, 28, '5']]), 'Is it square?', 'What the diagonal should be'],
-  ['rows', () => s('svg', { class: 'mini', viewBox: '0 0 84 64' }, [[6, 7, 1], [15, 12], [29, 12], [43, 12], [57, 7, 1]].map(([y, t, cut]) => s('rect', { class: cut ? 'on' : '', x: 6, y: y - 2, width: 72, height: t, rx: 1.5 }))), 'First and last row', 'Even cuts, no slivers'],
-  ['level', () => line('M6 46C18 20 28 52 42 40S66 24 78 44', 'M6 18H78', []), 'Leveler', 'From area, depth and the label'],
+const TOOLS = [
+  ['Measure', [['math', 'math', 'Tape math'], ['area', 'area', 'Add up areas'], ['square', 'square', 'Is it square?']]],
+  ['Lay it out', [['rows', 'rows', 'First and last row'], ['level', 'level', 'Leveler bags']]],
+  ['On the job', [['timers', 'timer', 'Timers'], ['kit', 'bag', 'My bag']]],
 ];
+const QUICKEST = ['math', 'timers', 'area', 'square', 'rows', 'level', 'kit'];
+const toolBtn = ([id, ic, name]) => app(`#/tools/${id}`, ic, name);
 
-export function viewTools() {
-  const left = S.kit.list?.filter((x) => !x.done).length;
-  return {
-    title: 'Tools',
-    body: [
-      h('section', { class: 'hero view' }, h('div', { class: 'say' }, h('b', {}, 'Measure twice'), h('span', {}, 'Quick answers with no job needed. What you type stays until you change it.')), tapeScene() || tapeDrawing({ from: 3 }, 52)),
-      h('div', { class: 'tiles three' }, LIST.map(([id, big, name, about]) => tile(`#/tools/${id}`, h('div', { class: 'art type', 'aria-hidden': 'true' }, typeof big === 'string' ? big : big()), name, about))),
-      h('a', { class: 'tap', href: '#/tools/kit' }, icon('bag'), h('span', { class: 'grow' }, h('b', {}, 'My bag'), h('span', { class: 'sub' }, left === undefined ? 'Tick it off before you leave the house' : left ? `${left} left to pack` : 'All packed')), icon('next')),
-    ],
-  };
-}
+// The ones on the first screen, one tap away.
+export const quickTools = () => h('div', { class: 'apps four' }, QUICKEST.map((id) => toolBtn(TOOLS.flatMap(([, l]) => l).find((t) => t[0] === id))), app('#/tools', 'tools', 'All tools'));
+
+export const viewTools = () => ({
+  title: 'Tools',
+  body: TOOLS.map(([title, list]) => [h('h2', { class: 'sect' }, title), h('div', { class: 'apps' }, list.map(toolBtn))]),
+});
 
 export function viewTool(id) {
   const make = { math, timers, area, square, rows: rowTool, level, kit }[id];
@@ -40,18 +32,18 @@ export function viewTool(id) {
 /* ---------- tape math ---------- */
 
 function math() {
-  const t = (S.tools.math ||= { list: [{ op: '+', d: dim() }, { op: '-', d: dim() }], split: '' });
+  const t = (S.tools.math ||= { list: [{ op: '+', d: dim() }, { op: '+', d: dim() }], split: '' });
+  if (!t.list.some((x) => inches(x.d))) t.list.forEach((x) => { x.op = '+'; }); // nothing typed yet, so it starts on plus
   const total = () => tapeSum(t.list), show = (v) => `${v < 0 ? '-' : ''}${sixteenths(Math.abs(v))}`;
   return {
     title: 'Tape math',
     body: [
-      h('section', { class: 'hero' }, h('div', { class: 'say' }, live(() => [h('b', {}, show(total())), h('span', {}, total() < 0 ? 'Below zero. You took away more than you had.' : `${n(Math.abs(total()), 4)} inches`)], 'div', 'stack'))),
-      t.list.map((x, i) => card(null, i > 0 && h('div', { class: 'row' }, h('div', { class: 'plus grow', role: 'group', 'aria-label': 'Add or take away' }, [['+', 'Add'], ['-', 'Take away']].map(([op, say]) => h('button', { type: 'button', 'aria-label': say, 'aria-pressed': String(x.op === op), onclick: () => { x.op = op; redraw(); } }, op))), dropBtn(t, 'list', x, 'Size')), dims(x, 'd', i ? 'This much' : 'Start with', null, true))),
+      h('section', { class: 'hero calc' }, h('div', { class: 'say' }, live(() => [h('b', { class: 'figure' }, show(total())), h('span', {}, total() < 0 ? 'Below zero. You took away more than you had.' : `${n(Math.abs(total()), 4)} inches`)], 'div', 'stack'))),
+      card(null, t.list.map((x, i) => h('div', { class: 'part' }, i > 0 && h('div', { class: 'row' }, h('div', { class: 'seg grow', role: 'group', 'aria-label': 'Add or take away' }, [['+', '+ Add'], ['-', '\u2212 Take away']].map(([op, say]) => h('button', { type: 'button', 'aria-pressed': String(x.op === op), onclick: () => { x.op = op; redraw(); } }, say))), t.list.length > 2 && dropBtn(t, 'list', x, 'Size')), dims(x, 'd', i ? 'This much' : 'Start with', null, true))),
+        h('div', { class: 'two' }, btn('Add another', () => { t.list.push({ op: '+', d: dim() }); redraw(); }, '', 'plus'), btn('Clear', () => { S.tools.math = undefined; save('meta', S.tools); nav.render(); scrollTo(0, 0); }, 'quiet'))),
       card('Split it evenly', number(t, 'split', 'How many spaces', { whole: true, ph: '2 finds the center' }), live(() => { const e = evenMarks(total(), t.split); return e && [rows([['Each space', sixteenths(e.each), true]]), h('p', {}, `Mark at ${e.marks.slice(0, 12).map((m) => sixteenths(m)).join(', ')}${e.marks.length > 12 ? ' and so on' : ''}.`), note('To the nearest sixteenth. Measure every mark from the same end so small errors do not pile up.')]; }, 'div', 'stack')),
-      btn('Clear', () => { S.tools.math = undefined; save('meta', S.tools); nav.render(); }, 'quiet wide'),
     ],
-    tape: tape(() => [[show(total()), 'total']]),
-    action: [btn('Add another', () => { t.list.push({ op: '+', d: dim() }); redraw(); document.querySelectorAll('#view > .card')[t.list.length - 1]?.scrollIntoView({ block: 'center' }); }, 'main', 'plus')],
+    tape: tape(() => [[show(total()), 'total']], 'later'),
   };
 }
 
@@ -90,22 +82,22 @@ function timers() {
     save('meta', t);
     nav.render(); scrollTo(0, 0);
   };
+  const ownSheet = () => sheet('Your own timer', (close) => [text(own, 'name', 'What for', { ph: 'Second coat' }), number(own, 'min', 'Minutes', { unit: 'min', whole: true }), btn('Start it', () => { const m = Math.min(1440, num(own.min)); if (m) close(); start(own.name, m); }, 'main wide', 'timer')]);
   if (t.list.some((x) => !x.rang)) stayAwake();
   return {
     title: 'Timers',
     body: [
-      !t.list.length && h('section', { class: 'hero' }, h('div', { class: 'say' }, h('b', { class: 'mid' }, 'Nothing running'), h('span', {}, 'Tap a quick one or type your own. Run as many as you need.'))),
       t.list.map((x) => {
         const big = h('div', { class: 'time' }), end = new Date(x.end).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         const set = () => { big.textContent = x.rang || x.end <= Date.now() ? 'Time' : face(x.end - Date.now()); };
         set(); every(500, set);
         return h('section', { class: 'punch' }, h('p', {}, `${x.name}, ${x.min} min. ${x.rang ? 'It ended' : 'Up'} at ${end}.`), big, h('div', { class: 'two' }, btn('Again', () => { t.list = t.list.filter((y) => y !== x); start(x.name, x.min); }, '', 'undo'), btn(x.rang ? 'Clear' : 'Stop', () => { t.list = t.list.filter((y) => y !== x); save('meta', t); nav.render(); }, '', 'trash')));
       }),
-      card('Quick ones', h('div', { class: 'seg grid2' }, QUICK.map(([name, min]) => h('button', { type: 'button', onclick: () => start(name, min) }, `${name}, ${min >= 60 ? `${min / 60} h` : `${min} min`}`))), note('These are just handy lengths. The label on the pail or the bag has the real time.')),
-      card('Your own', text(own, 'name', 'What for', { ph: 'Second coat' }), number(own, 'min', 'Minutes', { unit: 'min' }), btn('Start it', () => start(own.name, Math.min(1440, num(own.min))), 'main wide', 'timer')),
+      h('h2', { class: 'sect' }, 'Tap one to start it'),
+      h('div', { class: 'quick' }, QUICK.map(([name, min]) => h('button', { type: 'button', onclick: () => start(name, min) }, h('b', {}, min >= 60 ? `${min / 60} hr` : `${min} min`), h('span', {}, name))), h('button', { type: 'button', onclick: ownSheet }, icon('plus'), h('span', {}, 'Your own'))),
+      note('These are just handy lengths. The label on the pail or the bag has the real time.'),
       note('Keep the app open and the ringer on. A phone that is locked or in another app stays quiet, and the timer shows as done when you come back.'),
     ],
-    action: [btn('Done', () => nav.go('#/tools'), 'main', 'check')],
   };
 }
 
@@ -116,20 +108,15 @@ function area() {
   const each = (x) => (inches(x.len) * inches(x.wid)) / 144;
   const total = () => t.list.reduce((a, x) => a + each(x), 0);
   const order = () => total() * (1 + num(t.waste) / 100);
-  const start = () => {
-    const j = createJob();
-    t.list.filter(each).forEach((x, i) => j.rooms.push({ id: uid(), kind: 'room', name: `Room ${i + 1}`, areaId: '', matId: '', notes: '', photos: [], pieces: [], doors: [], shape: 'rect',
-      len: { ...x.len }, wid: { ...x.wid }, notchLen: dim(), notchWid: dim(), baseOverride: '', run: 'auto', qty: '' }));
-    touch(j);
-    nav.go(`#/job/${j.id}`);
-  };
+  const start = () => startJob({ rooms: t.list.filter(each).map((x, i) => ({ id: uid(), kind: 'room', name: `Room ${i + 1}`, areaId: '', matId: '', notes: '', photos: [], pieces: [], doors: [], shape: 'rect',
+    len: { ...x.len }, wid: { ...x.wid }, notchLen: dim(), notchWid: dim(), baseOverride: '', run: 'auto', qty: '' })) });
   return {
     title: 'Add up areas',
     body: [
       t.list.map((x, i) => card(null, h('div', { class: 'row' }, h('h2', { class: 'h grow' }, `Area ${i + 1}`), live(() => `${n(each(x))} sq ft`, 'span', 'note'), t.list.length > 1 && dropBtn(t, 'list', x, `Area ${i + 1}`)), dims(x, 'len', 'Length'), dims(x, 'wid', 'Width'))),
       card('How much', h('div', { class: 'two' }, number(t, 'waste', 'Waste', { unit: '%' }), number(t, 'box', 'Square feet per box', { unit: 'sq ft', ph: 'Carton' })),
         live(() => rows([['Floor', `${n(total())} sq ft, ${n(total() / 9)} sq yd`], num(t.waste) > 0 && ['With waste', `${n(order())} sq ft`], num(t.box) > 0 && ['Boxes', String(up(order() / num(t.box))), true]]))),
-      h('div', { class: 'two' }, btn('Clear', () => { S.tools.area = undefined; save('meta', S.tools); nav.render(); }, 'quiet'), btn('Make it a job', () => { if (total()) start(); }, '', 'jobs')),
+      h('div', { class: 'two' }, btn('Clear', () => { S.tools.area = undefined; save('meta', S.tools); nav.render(); }, 'quiet'), btn('Make it a job', () => { if (total()) start(); else toast('Type a length and a width first.'); }, '', 'jobs')),
     ],
     tape: tape(() => [[n(total()), 'sq ft'], [n(total() / 9), 'sq yd'], num(t.box) > 0 && [String(up(order() / num(t.box))), 'boxes']].filter(Boolean)),
     action: [btn('Add another', () => { t.list.push({ len: dim(), wid: dim() }); redraw(); scrollTo(0, document.querySelectorAll('.card')[t.list.length - 1].offsetTop - 70); }, 'main', 'plus')],
@@ -158,7 +145,6 @@ function square() {
         })),
     ],
     tape: tape(() => { const q = now(); return [[q ? sixteenths(q.diagonal) : '0"', 'diagonal']]; }),
-    action: [btn('Done', () => nav.go('#/tools'), 'main', 'check')],
   };
 }
 
@@ -205,7 +191,6 @@ function rowTool() {
       note('For tile, ANSI A108.02 says to center and balance the room where you can, and usually not to cut smaller than half a tile. Plank makers set their own smallest row, so check the instructions. Measure both ends of the room first. Walls are rarely parallel.'),
     ],
     tape: tape(() => { const q = now(); return q ? [[sixteenths(q.edge, false), q.one ? 'one row' : 'edge rows'], !q.one && [String(q.full), 'full rows']].filter(Boolean) : [['0"', 'edge rows']]; }),
-    action: [btn('Done', () => nav.go('#/tools'), 'main', 'check')],
   };
 }
 
@@ -224,7 +209,6 @@ function level() {
       card('How many', live(() => { const q = now(); return rows([['Bags', q.bags ? String(q.bags) : 'Needs the label', true], ['To fill', `${n(q.cuft, 2)} cu ft`], q.perBag > 0 && ['One bag makes', `${n(q.perBag, 2)} cu ft`]]); }), note('Rounded up to full bags, with nothing added for spills.')),
     ],
     tape: tape(() => { const q = now(); return [[String(q.bags), q.bags === 1 ? 'bag' : 'bags'], [n(q.cuft, 2), 'cu ft']]; }),
-    action: [btn('Done', () => nav.go('#/tools'), 'main', 'check')],
   };
 }
 
@@ -233,10 +217,8 @@ function level() {
 function kit() {
   const list = (S.kit.list ||= KIT.map((t) => ({ id: uid(), text: t, done: false }))), left = () => list.filter((x) => !x.done).length;
   return {
-    title: 'My bag',
-    body: [note('A starting list. Every crew is different, so ask your lead what to carry, then change this to match.'),
-      card(null, checklist(S.kit, 'list', { id: 'kit', label: 'Something to carry', ph: 'Something to carry' }))],
-    tape: tape(() => [[String(left()), 'left to pack']]),
-    action: [btn('Done', () => nav.go('#/tools'), 'main', 'check'), btn('Untick all', () => { list.forEach((x) => { x.done = false; }); redraw(); }, '', 'undo')],
+    title: 'My bag', sub: left() ? `${left()} left to pack` : 'All packed',
+    body: [card(null, checklist(S.kit, 'list', { id: 'kit', label: 'Something to carry', ph: 'Something to carry', quiet: true, after: list.some((x) => x.done) && btn('Untick all', () => { list.forEach((x) => { x.done = false; }); redraw(); }, 'link') })),
+      note('A starting list. Every crew is different, so ask your lead what to carry, then change this to match.')],
   };
 }

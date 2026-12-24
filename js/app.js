@@ -3,10 +3,10 @@
 import { S, countChange, forgetPhotoUrls, job, load, save, today, touch, whenSaveFails } from './state.js';
 import { layDown } from './floors.js';
 import { dayFloor, opening, picturesReady, still, tour } from './scenes.js';
-import { btn, forgetFolds, forgetUndo, h, icon, nav, resetLive, toast } from './ui.js';
+import { btn, forgetEdits, forgetFolds, forgetUndo, h, icon, iconBtn, menu, nav, resetLive, toast } from './ui.js';
 import { viewToday } from './views-today.js';
 import { forgetRun } from './views-drills.js';
-import { viewJob, viewJobs, viewMeasure, viewRoom } from './views-jobs.js';
+import { viewJob, viewJobs, viewMeasure, viewNewJob, viewRoom } from './views-jobs.js';
 import { viewMaterial, viewMaterials } from './views-materials.js';
 import { viewChecks } from './views-checks.js';
 import { viewOrder } from './views-send.js';
@@ -17,12 +17,13 @@ import { letSleep, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from '
 import { viewSettings, viewSources } from './views-settings.js';
 
 const top = document.getElementById('top'), view = document.getElementById('view'), dock = document.getElementById('dock');
-const MAIN = [['#/today', 'Today', 'today'], ['#/jobs', 'Jobs', 'jobs'], ['#/learn', 'Learn', 'book'], ['#/tools', 'Tools', 'tools'], ['#/pickleball', 'Pickleball', 'ball']];
+const MAIN = [['#/today', 'Today', 'today'], ['#/jobs', 'Jobs', 'jobs'], ['#/tools', 'Tools', 'tools'], ['#/learn', 'Learn', 'book'], ['#/pickleball', 'Pickleball', 'ball']];
 const SECTION = { '#/today': 'today', '#/jobs': 'jobs', '#/learn': 'learn', '#/tools': 'tools', '#/pickleball': 'ball', '#/settings': 'set' };
 const TABS = [['', 'Details', 'jobs'], ['/measure', 'Measure', 'ruler'], ['/materials', 'Materials', 'layers'], ['/checks', 'Checks', 'check']];
 
 function pick() {
   const [a, id, tab, sub] = location.hash.replace(/^#\/?/, '').split('/');
+  if (a === 'job' && id === 'new') return { main: '#/jobs', ...viewNewJob() };
   if (a === 'job') {
     const j = job(id);
     if (!j) return null;
@@ -65,11 +66,13 @@ function draw() {
   top.className = v.job || v.back ? '' : 'main';
   top.replaceChildren(...[v.back && h('a', { class: 'icon back', href: v.back, 'aria-label': 'Back' }, icon('back')),
     h('h1', { tabindex: '-1' }, v.title, v.sub && h('small', {}, v.sub)),
+    v.finish && h('a', { class: 'finish', href: v.finish }, 'Done'),
+    v.menu && iconBtn('more', 'More', () => menu(v.menu[0], v.menu[1]), 'dots'),
     !v.job && !v.back && v.main !== '#/settings' && h('a', { class: 'icon', href: '#/settings', 'aria-label': 'Settings' }, icon('gear'))].filter(Boolean));
   view.replaceChildren(...v.body.flat(Infinity).filter(Boolean));
   document.body.classList.toggle('staged', !!view.firstElementChild?.classList.contains('hero')); // the picture runs up behind the title
   const links = v.nonav ? null : h('nav', { id: 'nav', 'aria-label': v.job ? 'Job' : 'Main' },
-    v.job ? [h('a', { href: '#/jobs' }, icon('back'), 'All jobs'), TABS.map(([p, t, i]) => h('a', { href: `#/job/${v.job.id}${p}`, 'aria-current': v.at === p ? 'page' : null }, icon(i), t))]
+    v.job ? TABS.map(([p, t, i]) => h('a', { href: `#/job/${v.job.id}${p}`, 'aria-current': v.at === p ? 'page' : null }, icon(i), t))
       : MAIN.map(([p, t, i]) => h('a', { href: p, 'aria-current': v.main === p ? 'page' : null }, icon(i), t)));
   dock.replaceChildren(...[v.tape, v.action?.filter(Boolean).length && h('div', { class: 'act' }, v.action), links].filter(Boolean));
   dock.classList.toggle('last', !links);
@@ -83,6 +86,7 @@ function go() {
   const sameJob = here.split('/')[2] === location.hash.split('/')[2];
   if (!sameJob) forgetPhotoUrls();
   forgetUndo();
+  forgetEdits();
   if (!/^#\/learn\/(.+\/quiz|lay)$/.test(location.hash)) forgetRun();
   if (!sameJob) forgetFolds();
   if (location.hash !== '#/pickleball/play') letSleep();
@@ -98,10 +102,11 @@ function go() {
   top.querySelector('h1').focus({ preventScroll: true });
 }
 nav.go = (hash) => { if (location.hash === hash) go(); else location.hash = hash; };
+nav.swap = (hash) => location.replace(hash); // the back button then skips the screen he just left
 nav.render = () => { const y = scrollY; document.body.classList.remove('fresh'); draw(); scrollTo(0, y); };
 
 for (const [el, name] of [[dock, '--dock'], [top, '--bar']]) new ResizeObserver(() => document.documentElement.style.setProperty(name, `${el.offsetHeight}px`)).observe(el);
-const scrolled = () => document.body.classList.toggle('down', scrollY > 8);
+const scrolled = () => { document.body.classList.toggle('down', scrollY > 8); document.body.classList.toggle('past', scrollY > 96); };
 addEventListener('scroll', scrolled, { passive: true });
 whenSaveFails(() => toast('Not saved. The phone may be out of space.', 'Back up', () => nav.go('#/settings/backup'), true));
 

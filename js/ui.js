@@ -26,7 +26,8 @@ const ICONS = {
   jobs: 'M9 4h6v3H9zM9 5H6v15h12V5h-3M9 12h6M9 16h4', ruler: 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2',
   layers: 'M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5', tools: 'M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z',
   ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 8h.01M15 8h.01M12 12h.01M8 14h.01M16 14h.01M12 17h.01', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
-  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
+  area: 'M4 4h16v16H4zM4 12h16M12 4v16', square: 'M5 4v15h15zM5 14h5v5', rows: 'M4 4h16v16H4zM4 7.500h16M4 12h16M4 16.500h16', level: 'M3 9c3-4 5 3 9 0s6-3 9 0M3 15h18M3 20h18',
+  more: 'M5 12h.01M12 12h.01M19 12h.01', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', share: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', undo: 'M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4',
   pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4', phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2',
   check: 'M5 13l4 4L19 7', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chat: 'M4 5h16v11H10l-5 4v-4H4z', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
@@ -100,7 +101,11 @@ export function pickList(o, k, label, options, after) {
 export const toggle = (o, k, label, note, after) => h('label', { class: 'sw' }, h('span', {}, label, note && h('small', {}, note)),
   h('input', { type: 'checkbox', role: 'switch', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; if (after) after(); else changed(); } }));
 
-export const picker = (o, k, label, type, x = {}) => field(label, h('input', { type, value: o[k] ?? '', onchange: (e) => { o[k] = e.target.value; changed(); x.after?.(); } }), x.hint); // the phone's own date or time wheel
+// The phone's own date or time wheel. An empty one shows as a blank box on an iPhone, so it says what to do.
+export function picker(o, k, label, type, x = {}) {
+  const box = h('span', { class: `pick ${o[k] ? '' : 'blank'}` }, h('input', { type, value: o[k] ?? '', onchange: (e) => { o[k] = e.target.value; box.classList.toggle('blank', !o[k]); changed(); x.after?.(); } }), h('span', { class: 'hint', 'aria-hidden': 'true' }, type === 'time' ? 'Pick a time' : 'Pick a day'));
+  return field(label, box, x.hint);
+}
 
 export const btn = (label, onclick, cls = '', ic) => h('button', { type: 'button', class: `btn ${cls}`, onclick }, ic && icon(ic), label);
 export const iconBtn = (ic, label, onclick, cls = '') => h('button', { type: 'button', class: `icon ${cls}`, 'aria-label': label, onclick }, icon(ic));
@@ -108,10 +113,16 @@ export const card = (title, ...kids) => h('section', { class: 'card' }, title &&
 // A card that opens and closes, so a long page starts out short.
 const folds = new Map(); // which ones he opened, so a redraw does not close them
 export const forgetFolds = () => folds.clear();
-export const fold = (title, about, open, ...kids) => h('details', { class: 'card', open: folds.get(title) ?? open, ontoggle: (e) => folds.set(title, e.target.open) }, h('summary', {}, h('span', {}, h('h2', {}, title), about && h('small', {}, about)), icon('next')), h('div', { class: 'in' }, ...kids));
+export const fold = (title, about, open, ...kids) => foldAs(title, title, about, open, ...kids);
+// key tells apart two folds with the same title.
+export const foldAs = (key, title, about, open, ...kids) => h('details', { class: 'card', open: folds.get(key) ?? open, ontoggle: (e) => folds.set(key, e.target.open) }, h('summary', {}, h('span', {}, h('h2', {}, title), about && h('small', {}, about)), icon('next')), h('div', { class: 'in' }, ...kids));
+export const openFold = (key) => folds.set(key, true);
+export const stack = (...kids) => h('div', { class: 'stack' }, ...kids); // rows and folds that share one card
 export const hero = (big, small, art, cls = '') => h('section', { class: `hero ${art ? 'view' : ''}` }, (big || small) && h('div', { class: 'say' }, big && h('b', { class: cls || (String(big).length > 16 ? 'mid' : '') }, big), small && [].concat(small).filter(Boolean).map((t) => h('span', {}, t))), art);
 // A sample-board tile: a bit of the floor with its label under it.
 export const tile = (href, art, title, about, cls = '', mark) => h(typeof href === 'string' ? 'a' : 'button', { class: `tile ${cls}`, ...(typeof href === 'string' ? { href } : { type: 'button', onclick: href }) }, art, h('div', { class: 'label' }, h('b', {}, title), about && h('span', {}, about)), mark && h('span', { class: 'in-mark' }, icon('check'), h('span', { class: 'sr' }, 'Done')));
+// A small square button: a picture with a name under it.
+export const app = (href, ic, name) => h('a', { class: 'app', href }, h('span', { class: 'pic' }, icon(ic)), h('span', {}, name));
 // A thin bar that fills from the left. share runs 0 to 1.
 export const fill = (share, cls = '') => { const i = h('i'); i.style.width = `${Math.min(1, Math.max(0, share)) * 100}%`; return h('span', { class: `fill ${cls}`, 'aria-hidden': 'true' }, i); };
 export const msg = (kind, ...t) => h('p', { class: `msg ${kind}` }, ...t);
@@ -119,7 +130,8 @@ export const note = (...t) => h('p', { class: 'note' }, ...t);
 export const rows = (list) => h('dl', { class: 'res' }, list.filter(Boolean).map(([a, b, key]) => h('div', { class: key ? 'key' : '' }, h('dt', {}, a), h('dd', {}, b))));
 export const n = (x, places = 1) => x.toLocaleString('en-US', { maximumFractionDigits: places });
 export const link = (href, label) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
-export const tape = (list) => live(() => h('dl', {}, list().map(([v, u]) => h('div', {}, h('dt', {}, u), h('dd', {}, v)))), 'div', 'tape');
+// The yellow strip of totals. It stays away until there is something to read on it.
+export const tape = (list, cls = '') => live(() => { const l = list(); return l.some(([v]) => /[1-9]/.test(v)) && h('dl', {}, l.map(([v, u]) => h('div', {}, h('dt', {}, u), h('dd', {}, v)))); }, 'div', `tape ${cls}`);
 
 // A big row to tick off. The whole row is the button.
 export const tick = (done, title, sub, onclick) => h('button', { type: 'button', class: 'tap tick', role: 'checkbox', 'aria-checked': String(!!done), onclick },
@@ -137,16 +149,19 @@ export function drop(o, k, item, what) {
 }
 export const dropBtn = (o, k, item, what, label = `Remove ${what.toLowerCase()}`) => iconBtn('trash', label, () => drop(o, k, item, what), 'del');
 
-// A list to add to and tick off: to-dos, questions, the bag, floor prep.
-export function checklist(o, k, { id, label, ph, more = [], make = (text) => ({ text }), extra, open = [] }) {
+// A list to add to and tick off: to-dos, questions, the bag, floor prep. The trash cans stay out of sight until Edit list.
+let editing = '';
+export const forgetEdits = () => { editing = ''; };
+export function checklist(o, k, { id, label, ph, more = [], make = (text) => ({ text }), extra, open = [], quiet, after }) {
   const add = (item) => { o[k].push({ id: uid(), done: false, ...item }); redraw(); };
   const box = h('input', { id, 'aria-label': label, placeholder: ph, autocomplete: 'off', enterkeyhint: 'done', maxlength: 200, onkeydown: (e) => { if (e.key === 'Enter') typed(); } });
   const typed = () => { const t = box.value.trim(); if (t) { add(make(t)); document.getElementById(id)?.focus(); } };
-  const name = (t) => t.text ?? t.name ?? '', left = more.filter((m) => !o[k].some((x) => name(x) === name(m)));
+  const name = (t) => t.text ?? t.name ?? '', left = more.filter((m) => !o[k].some((x) => name(x) === name(m))), any = o[k].length > 0, edit = any && editing === id;
   return [open,
-    o[k].length > 0 && h('div', { class: 'stack' }, o[k].map((t) => [h('div', { class: 'row' }, tick(t.done, name(t), null, () => { t.done = !t.done; redraw(); }), dropBtn(o, k, t, 'Item', `Remove ${name(t)}`)), extra?.(t)])),
-    h('div', { class: 'row' }, h('div', { class: 'grow' }, box), btn('Add', typed)),
-    left.length > 0 && h('div', { class: 'chips scroll' }, left.map((m) => h('button', { type: 'button', class: 'chip', onclick: () => add(m) }, `+ ${name(m)}`)))];
+    any && h('div', { class: 'stack' }, o[k].map((t) => { const one = tick(t.done, name(t), null, () => { t.done = !t.done; redraw(); }); return [edit ? h('div', { class: 'row' }, one, dropBtn(o, k, t, 'Item', `Remove ${name(t)}`)) : one, extra?.(t)]; })),
+    (!quiet || edit || !any) && [h('div', { class: 'row' }, h('div', { class: 'grow' }, box), btn('Add', typed)),
+      left.length > 0 && h('div', { class: 'chips scroll' }, left.map((m) => h('button', { type: 'button', class: 'chip', onclick: () => add(m) }, `+ ${name(m)}`)))],
+    any && h('div', { class: 'row links' }, btn(edit ? 'Done editing' : 'Edit list', () => { editing = edit ? '' : id; redraw(); }, 'link'), !edit && after)];
 }
 export function forgetUndo() { if (undoShown) document.getElementById('toast')?.replaceChildren(); undoShown = false; } // it only makes sense on the screen it happened on
 
@@ -163,6 +178,8 @@ export function sheet(title, make) {
   box.focus(); // not its first button, which would light up as if it were picked
   return close;
 }
+// The things done once in a while to a job or a room, kept behind the three dots.
+export const menu = (title, list) => sheet(title, (close) => h('div', { class: 'stack' }, list.filter(Boolean).map(([label, ic, run, cls = '']) => h('button', { type: 'button', class: `tap ${cls}`, onclick: () => { close(); run(); } }, icon(ic), h('span', { class: 'grow' }, h('b', {}, label))))));
 export function ask(title, body, yes, danger = true) {
   return new Promise((ok) => {
     const done = (answer) => { box.close(); box.remove(); ok(answer); }; // act on the tap, not on the later close event

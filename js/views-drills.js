@@ -6,7 +6,7 @@ import { quizFor } from './quiz.js';
 import { keepScore, passMark, passed } from './record.js';
 import { S, countChange, save } from './state.js';
 import { LEVELS, markName, markSize, tapeQuestion } from './tape.js';
-import { btn, card, h, hero, icon, msg, nav, note, s, seg } from './ui.js';
+import { btn, card, foldAs, h, hero, icon, msg, nav, note, s, seg, stack } from './ui.js';
 
 const keep = () => { save('meta', S.skills); countChange(); };
 export const points = (list, cls = '') => h('ul', { class: `pts ${cls}` }, list.map((t) => h('li', {}, t)));
@@ -30,8 +30,9 @@ export function viewQuiz(id, title, floor, won) {
     return {
       title, back: `#/learn/${id}`, nonav: true,
       body: [hero(`${right} of ${of}`, got ? 'That tile is down. It is on your Learn floor.' : `${passMark(of)} right puts the tile down. Read it over and go again.`, roomScene(floor, right / of)),
-        card(null, h('div', { class: 'stack' }, run.list.map((q, i) => h('div', { class: 'row' }, h('span', { class: `tag ${run.marks[i] ? 'pass' : 'fail'}` }, run.marks[i] ? 'Right' : 'Missed'), h('span', { class: 'grow' }, q.ask)))))],
-      action: got ? [btn('Back to Learn', () => nav.go('#/learn'), 'main', 'check'), btn('Again', again, '', 'undo')] : [btn('Try again', again, 'main', 'undo'), btn('Read it', () => nav.go(`#/learn/${id}`), '', 'book')],
+        card(null, h('div', { class: 'stack' }, run.list.map((q, i) => h('div', { class: 'row' }, h('span', { class: `tag ${run.marks[i] ? 'pass' : 'fail'}` }, run.marks[i] ? 'Right' : 'Missed'), h('span', { class: 'grow' }, q.ask))))),
+        got ? btn('Go again', again, 'quiet wide', 'undo') : btn('Read it over', () => nav.go(`#/learn/${id}`), 'quiet wide', 'book')],
+      action: [got ? btn('Back to Learn', () => nav.go('#/learn'), 'main', 'check') : btn('Try again', again, 'main', 'undo')],
     };
   }
   const q = run.list[run.at];
@@ -73,7 +74,7 @@ export function viewLay(won) {
   g.fell = false;
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     if (has(x, y)) continue;
-    const c = s('rect', { class: 'spot', x, y: SIZE - 1 - y, width: 1, height: 1, role: 'button', tabindex: 0, 'aria-label': `Lay it in row ${y + 1}, spot ${x + 1}` });
+    const c = s('rect', { class: 'spot', x: x + 0.05, y: SIZE - 1 - y + 0.05, width: 0.9, height: 0.9, rx: 0.06, role: 'button', tabindex: 0, 'aria-label': `Lay it in row ${y + 1}, spot ${x + 1}` });
     c.addEventListener('click', () => lay(x, y));
     c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lay(x, y); } });
     spots.push(c);
@@ -85,12 +86,11 @@ export function viewLay(won) {
     title: 'Lay the floor', back: '#/learn', nonav: true, sub: over ? '' : `${laid} of ${total} down${g.misses ? `, ${g.misses} ${g.misses === 1 ? 'miss' : 'misses'}` : ''}`,
     body: [
       seg('', PATTERNS.filter((p) => ['quarter', 'mono'].includes(p.id)).map((p) => [p.id, p.name]), g.pattern, swap),
-      board,
-      h('div', { role: 'status' }, over ? msg(g.misses <= 1 ? 'ok' : 'warn', g.misses ? `Floor down with ${g.misses} ${g.misses === 1 ? 'miss' : 'misses'}. ${g.misses > 1 ? 'One or none earns the tile on your Learn floor.' : 'That earns the tile.'}` : 'Floor down with no misses.') : msg(g.ok ? 'ok' : 'bad', g.say)),
-      !over && card('In your hand', h('div', { class: 'hand' }, h('button', { type: 'button', 'aria-label': `Tile in your hand, arrow ${g.dir ? 'sideways' : 'up'}. Tap to turn it.`, onclick: turn }, inHand),
-        h('p', {}, 'Turn it if you need to, then tap where it goes. On a real tile the arrow is on the back, so look before you flip it.'))),
+      h('div', { class: 'bench' }, board, !over && h('div', { class: 'hand' }, h('span', { class: 'l' }, 'Your tile'), h('button', { type: 'button', class: 'piece', 'aria-label': `Tile in your hand, arrow ${g.dir ? 'sideways' : 'up'}. Tap to turn it.`, onclick: turn }, inHand), btn('Turn', turn, '', 'turn'))),
+      h('div', { role: 'status', class: 'says' }, over ? msg(g.misses <= 1 ? 'ok' : 'warn', g.misses ? `Floor down with ${g.misses} ${g.misses === 1 ? 'miss' : 'misses'}. ${g.misses > 1 ? 'One or none earns the tile on your Learn floor.' : 'That earns the tile.'}` : 'Floor down with no misses.') : msg(g.ok ? 'ok' : 'bad', g.say)),
+      !over && note('Tap an empty square to lay your tile. On a real tile the arrow is on the back, so look before you flip it.'),
     ],
-    action: over ? [btn('Lay another', () => { game = freshGame(g.pattern); nav.render(); scrollTo(0, 0); }, 'main', 'undo'), btn('Done', () => nav.go('#/learn'), '', 'check')] : [btn('Turn the tile', turn, 'main', 'turn')],
+    action: over ? [btn('Lay another', () => { game = freshGame(g.pattern); nav.render(); scrollTo(0, 0); }, 'main', 'undo')] : null,
   };
 }
 
@@ -100,11 +100,11 @@ let shown = 'quarter';
 export function patternsBody() {
   const p = PATTERNS.find((x) => x.id === shown);
   return [
+    h('div', { class: 'chips scroll', role: 'group', 'aria-label': 'Pattern' }, PATTERNS.map((x) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(x.id === shown), onclick: (e) => { const at = e.currentTarget.parentNode.scrollLeft; shown = x.id; nav.render(); document.querySelector('#view .chips').scrollLeft = at; } }, x.name))),
     patternPicture(shown),
-    h('div', { class: 'seg grid2', role: 'group', 'aria-label': 'Pattern' }, PATTERNS.map((x) => h('button', { type: 'button', 'aria-pressed': String(x.id === shown), onclick: () => { shown = x.id; nav.render(); } }, x.name))),
     card(p.name, h('p', {}, p.rule)),
-    card('Before the first tile', points(['The arrow is on the back of every tile. Look before you flip it.', 'The label on the carton says which patterns are allowed for that tile. Your lead or the job spec says which one it is.', 'Lay a row dry along each chalk line, wall to wall. If the last tile comes out under half, move the line.'])),
-    card('Squaring the two lines', points(['Snap the first line and mark the center.', 'Measure 8 feet along the line, and 6 feet out from the center at a right angle.', 'The two marks should be exactly 10 feet apart. In a small room use 4, 3 and 5.']), h('a', { class: 'btn quiet wide', href: '#/tools/square' }, icon('ruler'), 'Is it square?')),
+    stack(foldAs('before', 'Before the first tile', null, false, points(['The arrow is on the back of every tile. Look before you flip it.', 'The label on the carton says which patterns are allowed for that tile. Your lead or the job spec says which one it is.', 'Lay a row dry along each chalk line, wall to wall. If the last tile comes out under half, move the line.'])),
+    foldAs('lines', 'Squaring the two lines', null, false, points(['Snap the first line and mark the center.', 'Measure 8 feet along the line, and 6 feet out from the center at a right angle.', 'The two marks should be exactly 10 feet apart. In a small room use 4, 3 and 5.']), h('a', { class: 'btn quiet wide', href: '#/tools/square' }, icon('ruler'), 'Is it square?'))),
   ];
 }
 
@@ -140,8 +140,8 @@ export function viewTape(won) {
       card(null, h('div', { class: 'seg grid2 answers' }, q.options.map((v) => h('button', { type: 'button', 'aria-pressed': String(v === picked), class: picked === null ? '' : v === q.six ? 'right' : v === picked ? 'wrong' : '', onclick: () => answer(v) }, markName(v)))),
         picked !== null && h('div', { role: 'status' }, picked === q.six ? msg('ok', `Right, ${markName(q.six)}.`) : msg('bad', `It is ${markName(q.six)}. You picked ${markName(picked)}.`)), t.asked > 0 && note(`${t.right} right out of ${t.asked} so far.`)),
       seg('How fine?', LEVELS, t.step, (v) => { t.step = v; next(); again(); }),
-      card('How to read it', points(['The longest lines are whole inches. The next longest is the half.', 'Then come quarters, then eighths. The shortest lines are sixteenths.', 'Find the inch before the mark, then count the sixteenths after it. Four sixteenths is a quarter. Eight is a half.', 'Read it twice before you cut. Say it out loud to whoever is cutting.'])),
+      stack(foldAs('how', 'How to read it', null, false, points(['The longest lines are whole inches. The next longest is the half.', 'Then come quarters, then eighths. The shortest lines are sixteenths.', 'Find the inch before the mark, then count the sixteenths after it. Four sixteenths is a quarter. Eight is a half.', 'Read it twice before you cut. Say it out loud to whoever is cutting.']))),
     ],
-    action: [btn('Next one', () => { next(); again(); }, 'main', 'next'), btn('Done', () => nav.go('#/learn'), '', 'check')],
+    action: picked === null ? null : [btn('Next one', () => { next(); again(); }, 'main', 'next')],
   };
 }

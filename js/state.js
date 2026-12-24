@@ -58,13 +58,13 @@ export function touch(job) { job.updated = Date.now(); save('jobs', job); countC
 export const job = (id) => S.jobs.find((j) => j.id === id);
 export const today = () => new Date().toLocaleDateString('en-CA');
 
-// The lead is usually the same person as last time, so it is filled in from the newest job that has one.
-export function createJob() {
+// A job that is not on the list yet. The lead is usually the same person as last time, so it is filled in from the newest job that has one.
+export function newJob(more = {}) {
   const now = Date.now(), last = S.jobs.filter((x) => x.lead || x.leadPhone).sort((a, b) => b.created - a.created)[0];
-  const j = tidyJob({
-    id: uid(), type: 'commercial', created: now, updated: now, status: 'scheduled', lead: last?.lead, leadPhone: last?.leadPhone,
-    trims: [{ id: uid(), name: 'Cove base', waste: '10', pack: '120', tube: '50', manual: '' }],
-  });
+  return tidyJob({ id: uid(), type: 'commercial', created: now, updated: now, status: 'scheduled', date: today(), lead: last?.lead, leadPhone: last?.leadPhone, ...more });
+}
+export function addJob(j) {
+  j.created = Date.now();
   S.jobs.push(j);
   touch(j);
   return j;

@@ -4,10 +4,10 @@ import { isBlank, jobTotals, moistureStatus, num, testsNeeded } from './calc.js'
 import { METHODS } from './job-pdf.js';
 import { today } from './state.js';
 import { uid } from './store.js';
-import { btn, card, checklist, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, picker, redraw, seg, text, toggle } from './ui.js';
+import { btn, card, checklist, dropBtn, field, foldAs, h, icon, live, msg, n, note, numInput, number, openFold, picker, redraw, seg, stack, text, toggle } from './ui.js';
 import { sendMoisture } from './views-send.js';
 
-const learn = (id, label) => h('a', { class: 'btn quiet wide', href: `#/learn/${id}` }, icon('book'), label);
+const learn = (id, label) => h('a', { class: 'btn link', href: `#/learn/${id}` }, icon('book'), label);
 
 function oldFloor(j) {
   const s = j.safe;
@@ -41,23 +41,24 @@ export function viewChecks(j) {
     title: 'Checks',
     body: [
       oldFloor(j), prep(j),
-      card('Moisture tests',
-        field('Concrete to test', numInput(x, 'slab', { unit: 'sq ft', ph: n(jobTotals(j).sqft) }), 'Leave blank to use everything you measured.'),
-        live(() => { const need = testsNeeded(slab()), have = j.moisture.length; return need > 0 && msg(have >= need ? 'ok' : 'warn', `${need} tests needed for ${n(slab(), 0)} sq ft. ${have} logged.`); }),
-        note('Three for the first 1,000 sq ft, then one for each additional 1,000. Write down what the tester reads. The limit comes from the flooring or glue maker, so ask your lead for it.')),
-      j.moisture.map((e, i) => {
+      h('h2', { class: 'sect' }, 'Moisture tests', j.moisture.length > 0 && h('small', {}, `${j.moisture.length} logged`)),
+      live(() => { const need = testsNeeded(slab()), have = j.moisture.length; return need > 0 && have < need && msg('warn', `${need} tests needed for ${n(slab(), 0)} sq ft. ${have} logged.`); }, 'div', 'group'),
+      stack(j.moisture.map((e, i) => {
         const [, unit] = METHODS[e.method] || METHODS.rh;
-        return card(null,
-          h('div', { class: 'row' }, h('h2', { class: 'h grow' }, `Test ${i + 1}`), live(() => { const st = moistureStatus(e); return h('span', { class: `tag ${st}` }, st === 'pass' ? 'Pass' : st === 'fail' ? 'Over the limit' : 'Not judged yet'); }), dropBtn(j, 'moisture', e, `Test ${i + 1}`)),
+        const how = () => { const st = moistureStatus(e); return [e.place, st === 'pass' ? 'Pass' : st === 'fail' ? 'Over the limit' : 'Needs a reading and a limit'].filter(Boolean).join(', '); };
+        return foldAs(`moist-${e.id}`, `Test ${i + 1}`, live(how, 'span'), false,
           h('div', { class: 'two' }, picker(e, 'date', 'Date', 'date'), text(e, 'place', 'Where', { ph: 'Room or grid' })),
           field('Test', h('select', { onchange: (v) => { e.method = v.target.value; redraw(); } }, Object.entries(METHODS).map(([k, [t]]) => h('option', { value: k, selected: k === e.method }, t)))),
-          h('div', { class: 'two' }, number(e, 'value', 'Reading', { unit }), number(e, 'limit', 'Highest allowed', { unit }), number(e, 'temp', 'Air temp', { unit: '°F' }), number(e, 'humid', 'Room humidity', { unit: '%' })),
+          h('div', { class: 'two' }, number(e, 'value', 'Reading', { unit }), number(e, 'limit', 'Highest allowed', { unit }), number(e, 'temp', 'Air temp', { unit: '\u00b0F' }), number(e, 'humid', 'Room humidity', { unit: '%' })),
           live(() => moistureStatus(e) === 'fail' && msg('bad', 'Over the limit. Tell your lead before any glue goes down.')),
-          text(e, 'note', 'Notes'));
+          text(e, 'note', 'Notes'), h('div', { class: 'row links' }, dropBtn(j, 'moisture', e, `Test ${i + 1}`)));
       }),
-      btn('Log a moisture test', () => { const last = j.moisture.at(-1); j.moisture.push({ id: uid(), date: today(), place: '', method: last?.method || 'rh', value: '', limit: last?.limit || '', temp: '', humid: '', note: '' }); redraw(); }, 'wide', 'plus'),
-      j.moisture.length > 0 && btn('Share the moisture log', () => sendMoisture(j), 'quiet wide', 'share'),
+      h('button', { type: 'button', class: 'tap', onclick: () => { const last = j.moisture.at(-1), id = uid(); j.moisture.push({ id, date: today(), place: '', method: last?.method || 'rh', value: '', limit: last?.limit || '', temp: '', humid: '', note: '' }); openFold(`moist-${id}`); redraw(); } }, h('span', { class: 'grow' }, h('b', {}, 'Log a moisture test')), icon('plus')),
+      j.moisture.length > 0 && h('button', { type: 'button', class: 'tap', onclick: () => sendMoisture(j) }, h('span', { class: 'grow' }, h('b', {}, 'Share the moisture log')), icon('share')),
+      foldAs('moist-how', 'How many tests?', 'And where the limit comes from', false,
+        field('Concrete to test', numInput(x, 'slab', { unit: 'sq ft', ph: n(jobTotals(j).sqft) }), 'Leave blank to use everything you measured.'),
+        live(() => { const need = testsNeeded(slab()); return need > 0 && h('p', {}, `${need} tests for ${n(slab(), 0)} sq ft.`); }),
+        note('Three for the first 1,000 sq ft, then one for each additional 1,000. Write down what the tester reads. The limit comes from the flooring or glue maker, so ask your lead for it.'))),
     ],
-    action: [btn('Back to the job', () => nav.go(`#/job/${j.id}`), 'main', 'check')],
   };
 }

@@ -1,14 +1,14 @@
 // Learn: a floor he fills in one lesson at a time. When to stop, how each job goes, practice, and New Jersey's rules.
 
-import { coveScene, learnFloor, lessonDown, roomScene, swatch, tapeScene } from './scenes.js';
+import { coveScene, learnFloor, lessonDown, roomScene, swatch } from './scenes.js';
 import { CALLS, CHECKED, GUIDES, NEW_JERSEY, STOPS, WORDS } from './learn.js';
 import { LESSONS, passed } from './record.js';
 import { S, touch } from './state.js';
 import { uid } from './store.js';
-import { btn, card, h, hero, icon, link, nav, note, s, tile, toast } from './ui.js';
+import { btn, card, foldAs, h, hero, icon, link, nav, note, s, stack, toast } from './ui.js';
 import { patternsBody, points, viewLay, viewQuiz, viewTape } from './views-drills.js';
 
-const from = (list) => card('Where this comes from', h('ul', { class: 'src' }, list.map(([name, url]) => h('li', {}, link(url, name)))), note(`Read ${CHECKED}.`));
+const from = (list) => foldAs('src', 'Where this comes from', null, false, h('ul', { class: 'src' }, list.map(([name, url]) => h('li', {}, link(url, name)))), note(`Read ${CHECKED}.`));
 
 // What each lesson looks like on the Learn floor.
 const LOOK = {
@@ -24,23 +24,23 @@ const art = (text) => h('div', { class: 'art type', 'aria-hidden': 'true' }, tex
 
 export function viewLearn() {
   const done = LESSONS.filter(isIn).length, next = LESSONS.find((id) => !isIn(id)), all = done === LESSONS.length;
-  const go = (id, picture, title, about, cls = '') => tile(`#/learn/${id}`, picture, title, about, cls, isIn(id));
+  const go = (id, picture, title, about) => h('a', { class: 'tap', href: `#/learn/${id}` }, picture, h('span', { class: 'grow' }, h('b', {}, title), h('span', { class: 'sub' }, about)), isIn(id) ? h('span', { class: 'in-mark' }, icon('check'), h('span', { class: 'sr' }, 'Done')) : icon('next'));
   return {
     title: 'Learn',
     body: [
       hero(all ? 'Floor\'s down' : `${done} of ${LESSONS.length} down`, all ? 'Every lesson is in. Come back and stay sharp.' : 'Pass a lesson and its tile goes down.', learnFloor(floorNow(), `Your Learn floor, ${done} of ${LESSONS.length} tiles down`)),
       h('h2', { class: 'sect' }, 'Stop and ask first'),
-      h('div', { class: 'tiles' }, STOPS.map((x) => go(x.id, icon('stop'), x.title, x.about, 'red'))),
+      stack(STOPS.map((x) => go(x.id, h('span', { class: 'art red' }, icon('stop')), x.title, x.about))),
       h('h2', { class: 'sect' }, 'How the job goes'),
-      h('div', { class: 'tiles' }, GUIDES.map((x) => go(x.id, x.id === 'cove' ? coveScene('floor-art') || coveArt() : swatch(LOOK[x.id], 5, 2.4), x.title, x.about))),
+      stack(GUIDES.map((x) => go(x.id, swatch(LOOK[x.id], 2, 2), x.title, x.about))),
       h('h2', { class: 'sect' }, 'Practice'),
-      h('div', { class: 'tiles' },
-        go('lay', art('Tap. Turn.'), 'Lay the floor', 'Get the order and the arrows right'),
-        go('patterns', swatch('carpetTile', 5, 2.4, 3), 'Patterns', 'Quarter turn, ashlar, brick and more'),
-        go('tape', tapeScene(6, 'floor-art') || art('7 3/16"'), 'Read a tape', 'Down to sixteenths'),
-        go('words', art('Cutback?'), 'Words', `${WORDS.length} you will hear on the job`)),
+      stack(
+        go('lay', swatch('laminate', 2, 2), 'Lay the floor', 'Get the order and the arrows right'),
+        go('patterns', swatch('carpetTile', 2, 2, 3), 'Patterns', 'Quarter turn, ashlar, brick and more'),
+        go('tape', h('span', { class: 'art type', 'aria-hidden': 'true' }, '3/16'), 'Read a tape', 'Down to sixteenths'),
+        go('words', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'Aa'), 'Words', `${WORDS.length} you will hear on the job`)),
       h('h2', { class: 'sect' }, 'Working in New Jersey'),
-      h('a', { class: 'tap', href: '#/learn/new-jersey' }, icon('book'), h('span', { class: 'grow' }, h('b', {}, 'Your pay and your rights'), h('span', { class: 'sub' }, 'Overtime, sick time, getting hurt, who to call')), icon('next')),
+      stack(go('new-jersey', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'NJ'), 'Your pay and your rights', 'Overtime, sick time, getting hurt, who to call')),
     ],
     action: next ? [btn(done ? 'Next lesson' : 'Start with the first one', () => nav.go(`#/learn/${next}`), 'main', 'next')] : null,
   };
@@ -54,12 +54,14 @@ export function viewLesson(id, tab) {
   if (tab === 'quiz' && LESSONS.includes(id)) return viewQuiz(id, nameOf(id), LOOK[id], won);
   const v = id === 'words' ? wordsPage() : id === 'new-jersey' ? jerseyPage() : id === 'patterns' ? { title: 'Patterns', body: [...patternsBody(), from(INTERFACE)] } : stop ? stopPage(stop) : guide ? guidePage(guide) : null;
   if (!v) return viewLearn();
-  return { back: '#/learn', nonav: true, ...v, action: [btn(isIn(id) ? 'Quiz me again' : 'Quiz me', () => nav.go(`#/learn/${id}/quiz`), 'main', 'check'), btn('Done', () => nav.go('#/learn'))] };
+  return { back: '#/learn', nonav: true, ...v, action: [btn(isIn(id) ? 'Quiz me again' : 'Quiz me', () => nav.go(`#/learn/${id}/quiz`), 'main', 'check')] };
 }
 
+// The first part is open. The rest open with a tap, except what he must never do, which always shows.
+const parts = (list, open = 0) => list.map(([t, l], i) => foldAs(t, t, null, i === open || t === 'Never', points(l, t === 'Never' ? 'never' : '')));
 const stopPage = (x) => ({
   title: x.title, sec: 'stop',
-  body: [h('section', { class: 'hero' }, h('div', { class: 'say' }, h('b', { class: 'mid' }, x.stop))), x.parts.map(([t, list]) => card(t, points(list, t === 'Never' ? 'never' : ''))), from(x.from)],
+  body: [h('section', { class: 'hero' }, h('div', { class: 'say' }, h('b', { class: 'mid' }, x.stop))), stack(parts(x.parts), from(x.from))],
 });
 
 const factTiles = (list) => h('ul', { class: 'facts' }, list.map(([big, about]) => h('li', {}, h('b', {}, big), h('span', {}, about))));
@@ -70,13 +72,13 @@ const guidePage = (x) => ({
     hero(null, x.about, x.id === 'cove' ? coveScene() || coveArt('scene') : roomScene(LOOK[x.id], x.id === 'prep' ? 0 : 0.6)),
     factTiles(x.facts),
     note('One maker\'s numbers. The box, the job spec and your lead win over anything here.'),
-    card('Your part', points(x.mine)), x.lay && layCard(), x.parts.map(([t, list]) => card(t, points(list))), askCard(x), from(x.from)],
+    stack(foldAs('mine', 'Your part', null, true, points(x.mine)), x.lay && layCard(), parts(x.parts, -1), askCard(x), from(x.from))],
 });
 
 // The questions can go straight onto the job he is on.
 function askCard(x) {
   const j = S.jobs.filter((y) => y.status !== 'done').sort((a, b) => (b.status === 'progress') - (a.status === 'progress') || b.updated - a.updated)[0];
-  return card('Good questions to ask', points(x.ask), j && btn(`Put these on ${j.name || 'my job'}`, () => {
+  return foldAs('ask', 'Good questions to ask', null, false, points(x.ask), j && btn(`Put these on ${j.name || 'my job'}`, () => {
     const fresh = x.ask.filter((t) => !j.asks.some((a) => a.text === t));
     fresh.forEach((text) => j.asks.push({ id: uid(), text, done: false }));
     if (fresh.length) touch(j);
@@ -95,7 +97,7 @@ function coveArt(cls = 'art') {
 // The order tiles go down in, out from where the two chalk lines cross.
 function layCard() {
   const order = [[0, 0], [1, 0], [0, 1], [2, 0], [1, 1], [0, 2], [3, 0], [2, 1], [1, 2], [0, 3]], k = 44, x0 = 14, y0 = 190;
-  return card('The stair-step order', s('svg', { class: 'sketch lay', viewBox: '0 0 240 204', role: 'img', 'aria-label': 'Tiles numbered 1 to 10, stepping out from the corner where two chalk lines cross' },
+  return foldAs('order', 'The stair-step order', null, false, s('svg', { class: 'sketch lay', viewBox: '0 0 240 204', role: 'img', 'aria-label': 'Tiles numbered 1 to 10, stepping out from the corner where two chalk lines cross' },
     order.map(([x, y], i) => [s('rect', { class: i < 3 ? 'edge' : 'floor', x: x0 + x * k, y: y0 - (y + 1) * k, width: k, height: k }), s('text', { x: x0 + (x + 0.5) * k, y: y0 - (y + 0.5) * k + 7, 'font-size': 20, 'text-anchor': 'middle' }, String(i + 1))]),
     s('line', { class: 'seam', x1: 0, y1: y0, x2: 240, y2: y0 }), s('line', { class: 'seam', x1: x0, y1: 0, x2: x0, y2: 204 })),
   note('Blue dashes are the chalk lines. Each tile goes in where it can touch two others, so the rows stay straight.'), h('a', { class: 'btn wide', href: '#/learn/lay' }, icon('plus'), 'Practice it'));
@@ -121,7 +123,8 @@ const jerseyPage = () => ({
   body: [
     factTiles(NJ_FACTS),
     note(`New Jersey rules, checked ${CHECKED}. Rules change, and a union contract can give you more. This is general information, not legal advice.`),
-    NEW_JERSEY.map(([title, list, sources]) => card(title, points(list), h('ul', { class: 'src' }, sources.map(([name, url]) => h('li', {}, link(url, name)))))),
-    card('Who to call', h('div', { class: 'stack' }, CALLS.map(([why, who, tel]) => h('a', { class: 'tap', href: `tel:${tel.replace(/-/g, '')}` }, icon('phone'), h('span', { class: 'grow' }, h('b', {}, why), h('span', { class: 'sub' }, `${who}, ${tel}`)))))),
+    stack(NEW_JERSEY.map(([title, list, sources]) => foldAs(title, title, null, false, points(list), h('ul', { class: 'src' }, sources.map(([name, url]) => h('li', {}, link(url, name))))))),
+    h('h2', { class: 'sect' }, 'Who to call'),
+    stack(CALLS.map(([why, who, tel]) => h('a', { class: 'tap', href: `tel:${tel.replace(/-/g, '')}` }, icon('phone'), h('span', { class: 'grow' }, h('b', {}, why), h('span', { class: 'sub' }, `${who}, ${tel}`))))),
   ],
 });

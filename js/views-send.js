@@ -3,7 +3,7 @@
 import { roomGeo } from './calc.js';
 import { jobSheetPdf, moisturePdf } from './job-pdf.js';
 import { gotState, orderItems, orderText } from './order.js';
-import { btn, canShare, h, hand, note, redraw, safeName, sheet, tape, tick, toast } from './ui.js';
+import { btn, canShare, h, hand, note, redraw, safeName, sheet, tick, toast } from './ui.js';
 import { plural } from './words.js';
 
 async function shareText(body, close, what) {
@@ -31,14 +31,13 @@ export function viewOrder(j) {
   const items = orderItems(j), states = items.map((i) => gotState(j, i)), got = states.filter((s) => s.ticked).length;
   const flip = (i, st) => { if (st.ticked) delete j.got[i.key]; else j.got[i.key] = i.qty; redraw(); };
   return {
-    title: 'Material check', back: `#/job/${j.id}/materials`,
+    title: 'Material check', back: `#/job/${j.id}/materials`, sub: items.length ? `${got} of ${items.length} here` : undefined,
     body: [
       !items.length ? h('div', { class: 'empty' }, h('b', {}, 'Nothing to check yet'), 'Measure a room and pick its flooring first.')
-        : note('What the job needs by your numbers. Count what is on site and tick it off. If the count or the lot numbers are off, tell your lead before anyone opens a carton.'),
+        : note('Count what is on site and tick it off. If a count or lot number is off, tell your lead before anyone opens a carton.'),
       h('div', { class: 'stack' }, items.map((i, k) => tick(states[k].ticked, i.name, [h('strong', {}, i.qty), i.detail && h('span', { class: 'sub' }, i.detail),
         states[k].was && h('span', { class: 'need' }, `You ticked ${states[k].was}. The numbers changed since.`)], () => flip(i, states[k])))),
     ],
-    tape: items.length > 0 && tape(() => [[`${got} of ${items.length}`, 'here']]),
-    action: items.length ? [btn('Send list', () => shareSheet('Material list', orderText(j)), 'main', 'share'), btn('Job sheet', () => sendSheet(j), '', 'jobs')] : null,
+    action: items.length ? [btn('Send list', () => shareSheet('Material list', orderText(j)), 'main', 'share')] : null,
   };
 }

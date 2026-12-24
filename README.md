@@ -2,8 +2,8 @@
 
 A phone app for a new helper on a commercial flooring crew in New Jersey. It also keeps pickleball scores.
 
-- **Today:** clock in and out, today's job, and a question and a trade word for the day.
-- **Jobs:** where to be and when, the lead's number, questions to ask, to-dos, notes and photos. Mark each room as it goes from bare slab to done and the floor on the job page fills in.
+- **Today:** clock in and out, the tools, today's job, and one small card with a question and a trade word for the day.
+- **Jobs:** where to be and when, the lead's number. A new job asks for four things and is only made when you tap Save. Each job holds questions to ask, to-dos, notes and photos. Mark each room as it goes from bare slab to done and the floor on the job page fills in.
 - **Measure:** L-shapes, closets, cutouts, stairs, and "rooms exactly alike" for hotels, offices and schools.
 - **Materials:** what the job takes, seams and roll cuts, and a check to count it against what showed up.
 - **Checks:** a stop sign for old floors, floor prep, and a moisture test log.

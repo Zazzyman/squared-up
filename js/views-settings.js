@@ -6,7 +6,7 @@ import { ask, btn, canShare, card, h, hand, icon, msg, nav, note, pickList, rows
 import { SOURCES } from './sources.js';
 import { tour } from './scenes.js';
 
-export const VERSION = '3.0.0';
+export const VERSION = '3.1.0';
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const keepSettings = () => { save('meta', S.settings); countChange(); };
@@ -18,9 +18,10 @@ const steps = () => h('ol', { class: 'stack' }, (iPhone
 
 export function installCard() {
   if (installed() || S.settings.hideInstall) return null;
-  return card('Put this on your home screen first', steps(),
+  return h('button', { type: 'button', class: 'tap call', onclick: () => sheet('Put this on your home screen first', (close) => [steps(),
     msg('warn', 'Do this before you add jobs or hours. The home screen app keeps its own storage, so what you type in the browser will not show up there. It also protects your work from being cleared after a week without use.'),
-    btn('Hide this', () => { S.settings.hideInstall = true; keepSettings(); nav.render(); }, 'quiet'));
+    btn('I did this. Hide it', () => { S.settings.hideInstall = true; keepSettings(); close(); nav.render(); }, 'wide')]) },
+  icon('pin'), h('span', { class: 'grow' }, h('b', {}, 'Put this on your home screen first'), h('span', { class: 'sub' }, 'Do it before you add jobs. Tap to see how.')), icon('next'));
 }
 
 export function backupNudge() {
