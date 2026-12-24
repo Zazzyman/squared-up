@@ -54,7 +54,7 @@ function pick() {
 function draw() {
   const [a, id] = location.hash.replace(/^#\/?/, '').split('/');
   const j = a === 'job' ? job(id) : null;
-  resetLive(j ? () => touch(j) : a === 'hours' ? () => hoursChanged(id) : a === 'tools' ? () => { save('meta', id === 'kit' ? S.kit : S.tools); if (id === 'kit') countChange(); } : undefined);
+  resetLive(j ? () => touch(j) : a === 'hours' ? () => hoursChanged(id) : a === 'tools' ? () => { save('meta', id === 'kit' ? S.kit : S.tools); if (id === 'punch' || id === 'air') save('meta', S.site); if (['kit', 'punch', 'air'].includes(id)) countChange(); } : undefined);
   let v;
   try { v = pick(); } catch (e) {
     console.error(e);

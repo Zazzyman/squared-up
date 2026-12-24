@@ -10,6 +10,7 @@ import { STATUSES, uid } from './store.js';
 import { ask, btn, card, changed, checklist, dims, dropBtn, field, fill, fold, foldAs, h, hero, handPhotos, icon, iconBtn, live, msg, n, nav, note, numInput, number, openFold, photoGrid, pickList, picker, redraw, seg, stack, tape, text, toast, toggle } from './ui.js';
 import { clockButton } from './views-hours.js';
 import { sendAsks } from './views-send.js';
+import { openPunch, punchOf } from './views-site.js';
 import { clock, roomLabel, roomSize, shortDate } from './words.js';
 
 const statusName = (k) => STATUSES.find(([a]) => a === k)[1];
@@ -146,14 +147,14 @@ function stageRow(j, r) {
 
 export function viewJob(j) {
   const mine = S.hours.list.filter((e) => e.jobId === j.id).reduce((t, e) => t + shiftMinutes(e), 0), p = jobProgress(j), asks = j.asks.filter((x) => !x.done).length, left = j.todo.filter((x) => !x.done).length;
-  const over = j.status === 'done', big = p.area ? (p.laid >= 1 ? 'Floor is down' : p.laid ? `${percent(p.laid)} down` : p.started ? 'Getting ready' : 'Bare floor') : statusName(j.status);
+  const fixes = punchOf(j.id).filter((x) => !x.done).length, over = j.status === 'done', big = p.area ? (p.laid >= 1 ? 'Floor is down' : p.laid ? `${percent(p.laid)} down` : p.started ? 'Getting ready' : 'Bare floor') : statusName(j.status);
   return {
     title: j.name || 'Untitled job',
     menu: [j.name || 'This job', [
       over ? ['Not done after all', 'undo', () => { j.status = p.started ? 'progress' : 'scheduled'; redraw(); toast('Back on the list'); }] : ['Mark job done', 'check', () => { j.status = 'done'; redraw(); toast('Job marked done'); }],
       ['Copy job', 'copy', async () => { const c = await copyJob(j); nav.go(`#/job/${c.id}`); toast('Copied, without photos, tests, questions or dates'); }],
       ['Delete job', 'trash', async () => {
-        if (await ask(`Delete ${j.name || 'this job'}?`, 'Its measurements, notes and photos will be erased from this phone. Your hours and your record stay. This cannot be undone.', 'Delete job')) { await removeJob(j); nav.go('#/jobs'); toast('Job deleted'); }
+        if (await ask(`Delete ${j.name || 'this job'}?`, 'Its measurements, notes, punch list and photos will be erased from this phone. Your hours and your record stay. This cannot be undone.', 'Delete job')) { await removeJob(j); nav.go('#/jobs'); toast('Job deleted'); }
       }, 'danger']]],
     body: [
       hero(big, over ? p.area && 'Job done' : dates(j), roomScene(floorOf(j), p.laid)),
@@ -178,6 +179,7 @@ export function viewJob(j) {
         fold('Ask your lead', asks ? `${asks} to ask` : j.asks.length ? 'All answered' : 'Save up your questions', false, checklist(j, 'asks', { id: 'ask', label: 'A question', ph: 'Something to ask', more: ASKS.map((t) => ({ text: t })) }),
           asks > 0 && btn('Send these questions', () => sendAsks(j), 'quiet wide', 'share')),
         fold('To do', left ? `${left} left` : j.todo.length ? 'All done' : 'Things to do or bring', false, checklist(j, 'todo', { id: 'todo', label: 'Something to do', ph: 'Something to do or bring', more: TODO.map((t) => ({ text: t })) })),
+        h('button', { type: 'button', class: 'tap', onclick: () => openPunch(j.id) }, h('span', { class: 'grow' }, h('b', {}, 'Punch list'), h('span', { class: 'sub' }, fixes ? `${fixes} left to fix` : punchOf(j.id).length ? 'All fixed' : 'What needs fixing, with photos')), icon('next')),
         fold('Notes', j.notes.split('\n')[0].slice(0, 90) || 'Door code, which floor', false, h('textarea', { 'aria-label': 'Notes', rows: 4, placeholder: 'Door code, which floor, what your lead said', value: j.notes, oninput: (e) => { j.notes = e.target.value; changed(); } })),
         fold('Photos', live(() => (j.photos.length ? `${j.photos.length} of this job` : 'None yet'), 'span'), false, photoGrid(j.photos, 'Job'),
           live(() => { const all = [...j.photos, ...j.rooms.flatMap((r) => r.photos)]; return all.length > 1 && btn(`Share all ${all.length} photos`, () => handPhotos(all, j.name || 'job'), 'quiet wide', 'share'); }, 'div', 'stack')),

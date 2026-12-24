@@ -444,3 +444,49 @@ export function evenMarks(total, spaces) {
   const n = Math.floor(num(spaces));
   return total > EPS && n > 1 && n < 1000 ? { each: total / n, marks: Array.from({ length: n - 1 }, (_, i) => (total * (i + 1)) / n) } : null;
 }
+
+/* ---------- quick answers on site ---------- */
+
+// Even cuts both ways, measured out from the middle of the room. An even number of rows puts an edge on the center line, an odd number puts the middle of a tile on it.
+export function roomLayout(long, wide, pieceLong, pieceWide, joint = 0) {
+  const way = (total, piece) => { const r = rowLayout(total, piece, joint); return r && { ...r, mid: total / 2, onEdge: !r.one && r.rows % 2 === 0, exact: Math.abs(r.edge - piece) < 1 / 32 }; };
+  const a = way(long, pieceLong), b = way(wide, pieceWide);
+  return a && b ? { long: a, wide: b, tiles: a.rows * b.rows } : null;
+}
+export function cartons(sqft, waste, box) {
+  const want = sqft * (1 + num(waste) / 100), count = box ? up(want / box) : 0;
+  return { want, count, covers: count * box };
+}
+export const glueFor = (sqft, perGallon, pail) => { const gallons = perGallon ? sqft / perGallon : 0; return { gallons, pails: pail ? up(gallons / pail) : 0 }; };
+// walls and doors are feet. Base is cut from whole pieces, so waste goes on before the count.
+export function baseFor(walls, doors, waste, piece, tube) {
+  const lf = Math.max(0, walls - doors), want = lf * (1 + num(waste) / 100);
+  return { lf, want, pieces: piece ? up(want / piece) : 0, tubes: tube ? up(lf / tube) : 0 };
+}
+// One strip of nosing for each tread, cut from pieces of one length.
+export function stairsFor({ treads, risers, wide, deep, high, stick }) {
+  const g = stairGeo({ kind: 'stairs', stairWid: { in: wide }, tread: { in: deep }, riser: { in: high }, treads, risers });
+  return { sqft: g.sqft, treads: g.treads, risers: g.risers, noseLF: g.noseLF, sticks: sticks(Array(g.treads).fill(wide), stick) };
+}
+// Doorways by the kind of strip they get: { kind, lengths, lf, pieces }
+export function doorStrips(list, stick) {
+  const by = new Map();
+  for (const x of list) { const w = inches(x.w); if (w) by.set(x.kind, [...(by.get(x.kind) || []), w]); }
+  return [...by].map(([kind, lengths]) => ({ kind, lengths, lf: lengths.reduce((a, b) => a + b, 0) / 12, pieces: sticks(lengths, stick) }));
+}
+// As few spaces as it takes to keep them all at or under the most allowed.
+export const spacesUnder = (total, most) => { const spaces = most ? up(total / most) : 0; return spaces ? { spaces, each: total / spaces } : null; };
+// The same gap before, between and after a row of things. starts is where the near edge of each one goes.
+export function evenGaps(total, count, wide) {
+  const c = Math.min(500, Math.floor(num(count))), gap = (total - c * wide) / (c + 1);
+  return total > EPS && c > 0 ? { gap, fits: gap >= 0, starts: Array.from({ length: c }, (_, i) => gap * (i + 1) + wide * i) } : null;
+}
+// What to set the saw to when two pieces share a corner. A square corner is 90.
+export const miter = (corner) => (corner > 0 && corner < 180 ? (180 - corner) / 2 : null);
+// A wall that runs out of line: how much shorter one side of a piece gets, and the saw angle.
+export const taper = (piece, out, over) => (piece && over ? { cut: (piece * out) / over, angle: (Math.atan2(out, over) * 180) / Math.PI } : null);
+export const diagonalTile = (side) => ({ across: side * Math.SQRT2, half: (side * Math.SQRT2) / 2 });
+
+// A reading against the limits on the label. Anything left blank is not judged.
+const within = (v, low, high) => (isBlank(v) || (isBlank(low) && isBlank(high)) ? '' : !isBlank(low) && num(v) < num(low) ? 'low' : !isBlank(high) && num(v) > num(high) ? 'high' : 'ok');
+export const airCheck = (r, lim = {}) => ({ temp: within(r.temp, lim.tempLow, lim.tempHigh), rh: within(r.rh, lim.rhLow, lim.rhHigh) });

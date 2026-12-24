@@ -1,4 +1,4 @@
-// Quick answers that need no job: tape math, timers, areas, corners, edge rows and leveler bags. Also what goes in his bag.
+// The Tools screen, and the first set of tools: tape math, timers, areas, corners, edge rows, leveler bags and his bag. The rest are in views-site.js.
 
 import { dim, evenMarks, ftIn, inches, levelerBags, num, rowLayout, sixteenths, squareCheck, tapeSum, up } from './calc.js';
 import { S, save } from './state.js';
@@ -7,14 +7,17 @@ import { uid } from './store.js';
 import { app, btn, card, checklist, dims, dropBtn, every, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, s, sheet, stack, tape, text, toast } from './ui.js';
 import { startJob } from './views-jobs.js';
 import { stayAwake } from './views-pickle.js';
+import { air, angles, answer, base, cartonTool, convert, doors, glue, layout, punch, spacing, stairs } from './views-site.js';
 
+// Each one: its address, its picture and its name. A name with a # goes to a page outside Tools.
 const TOOLS = [
-  ['Measure', [['math', 'math', 'Tape math'], ['area', 'area', 'Add up areas'], ['square', 'square', 'Is it square?']]],
-  ['Lay it out', [['rows', 'rows', 'First and last row'], ['level', 'level', 'Leveler bags']]],
-  ['On the job', [['timers', 'timer', 'Timers'], ['kit', 'bag', 'My bag']]],
+  ['Measure', [['math', 'math', 'Tape math'], ['convert', 'convert', 'Convert'], ['area', 'area', 'Add up areas']]],
+  ['Lay it out', [['layout', 'layout', 'Room layout'], ['rows', 'rows', 'First and last row'], ['square', 'square', 'Is it square?'], ['spacing', 'spacing', 'Even spacing'], ['angles', 'angle', 'Angle cuts'], ['#/learn/patterns', 'turn', 'Tile patterns']]],
+  ['How much to bring', [['cartons', 'cartons', 'Cartons'], ['glue', 'glue', 'Glue'], ['base', 'base', 'Cove base'], ['stairs', 'stairs', 'Stairs'], ['doors', 'door', 'Doorways'], ['level', 'level', 'Leveler bags']]],
+  ['On the job', [['timers', 'timer', 'Timers'], ['punch', 'punch', 'Punch list'], ['air', 'air', 'Room air'], ['kit', 'bag', 'My bag'], ['#/hours', 'clock', 'My hours'], ['#/learn/words', 'book', 'Trade words']]],
 ];
-const QUICKEST = ['math', 'timers', 'area', 'square', 'rows', 'level', 'kit'];
-const toolBtn = ([id, ic, name]) => app(`#/tools/${id}`, ic, name);
+const QUICKEST = ['math', 'layout', 'cartons', 'glue', 'timers', 'convert', 'punch'];
+const toolBtn = ([id, ic, name]) => app(id.startsWith('#') ? id : `#/tools/${id}`, ic, name);
 
 // The ones on the first screen, one tap away.
 export const quickTools = () => h('div', { class: 'apps four' }, QUICKEST.map((id) => toolBtn(TOOLS.flatMap(([, l]) => l).find((t) => t[0] === id))), app('#/tools', 'tools', 'All tools'));
@@ -25,7 +28,7 @@ export const viewTools = () => ({
 });
 
 export function viewTool(id) {
-  const make = { math, timers, area, square, rows: rowTool, level, kit }[id];
+  const make = { math, timers, area, square, rows: rowTool, level, kit, layout, cartons: cartonTool, glue, base, stairs, doors, convert, spacing, angles, air, punch }[id];
   return make ? { back: '#/tools', nonav: true, ...make() } : viewTools();
 }
 
@@ -70,6 +73,11 @@ export function checkTimers() {
   toast(`${due.map((t) => t.name).join(' and ')}: time is up`, 'Timers', () => nav.go('#/tools/timers'), true);
   if (location.hash === '#/tools/timers') nav.render();
 }
+export function startTimer(name, min) {
+  try { sound ||= new AudioContext(); sound.resume(); } catch { /* no sound on this phone, so it only shows on the screen */ }
+  S.timers.list = [{ id: uid(), name: name.trim() || 'Timer', min, end: Date.now() + min * 6e4, rang: false }, ...S.timers.list].slice(0, 12);
+  save('meta', S.timers);
+}
 const QUICK = [['Mix', 3], ['Glue check', 15], ['Glue check', 30], ['Break', 30], ['Primer', 180]];
 const face = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)), hr = Math.floor(x / 3600); return `${hr ? `${hr}:` : ''}${String(Math.floor((x % 3600) / 60)).padStart(hr ? 2 : 1, '0')}:${String(x % 60).padStart(2, '0')}`; };
 
@@ -77,9 +85,7 @@ function timers() {
   const t = S.timers, own = (S.tools.timer ||= { name: '', min: '' });
   const start = (name, min) => {
     if (!min) { toast('Type how many minutes.'); return; }
-    try { sound ||= new AudioContext(); sound.resume(); } catch { /* no sound on this phone, so it only shows on the screen */ }
-    t.list = [{ id: uid(), name: name.trim() || 'Timer', min, end: Date.now() + min * 6e4, rang: false }, ...t.list].slice(0, 12);
-    save('meta', t);
+    startTimer(name, min);
     nav.render(); scrollTo(0, 0);
   };
   const ownSheet = () => sheet('Your own timer', (close) => [text(own, 'name', 'What for', { ph: 'Second coat' }), number(own, 'min', 'Minutes', { unit: 'min', whole: true }), btn('Start it', () => { const m = Math.min(1440, num(own.min)); if (m) close(); start(own.name, m); }, 'main wide', 'timer')]);
@@ -131,8 +137,9 @@ function square() {
   return {
     title: 'Is it square?',
     body: [
+      answer(() => { const q = now(); return q ? [sixteenths(q.diagonal), 'corner to corner, if it is square'] : 'Type the two sides'; }),
       card('The two sides', note('Two walls or two chalk lines that meet in a corner.'), dims(t, 'a', 'First side'), dims(t, 'b', 'Second side'),
-        live(() => { const q = now(); return q && [corner(inches(t.a), inches(t.b)), rows([['Diagonal, if it is square', sixteenths(q.diagonal), true]]),
+        live(() => { const q = now(); return q && [corner(inches(t.a), inches(t.b)), 
           q.triangle > 0 && note(`Or mark ${q.triangle * 3}' along the shorter side and ${q.triangle * 4}' along the longer one. In a square corner the marks are exactly ${q.triangle * 5}' apart.`)]; }, 'div', 'stack')),
       card('What you measured', dims(t, 'd', 'Diagonal, corner to corner'),
         live(() => {
@@ -144,7 +151,7 @@ function square() {
           return msg('warn', `Out by ${sixteenths(off)} over the ${ftIn(inches(t.b))} side. The corner is ${q.off > 0 ? 'open, wider than square' : 'closed, tighter than square'}.`);
         })),
     ],
-    tape: tape(() => { const q = now(); return [[q ? sixteenths(q.diagonal) : '0"', 'diagonal']]; }),
+    tape: tape(() => { const q = now(); return [[q ? sixteenths(q.diagonal) : '0"', 'diagonal']]; }, 'later'),
   };
 }
 
@@ -177,20 +184,21 @@ function rowTool() {
   return {
     title: 'First and last row',
     body: [
+      answer(() => { const q = now(); return !q ? 'Type both sizes' : q.one ? [sixteenths(q.edge, false), 'one row, cut to this'] : Math.abs(q.edge - inches(t.piece)) < 1 / 32 ? ['No cuts', `${q.rows} full rows`] : [sixteenths(q.edge, false), 'for the first row and the last row']; }),
       card(null, dims(t, 'wall', 'Wall to wall, across the rows'), dims(t, 'piece', 'Width of one plank or tile'),
         h('div', { class: 'two' }, pickList(t, 'joint', 'Grout joint', FR.slice(0, 8)), pickList(t, 'gap', 'Gap at each wall', FR))),
       card('Even on both sides', live(() => {
         const q = now();
-        if (!q) return note('Type both sizes.');
-        if (q.one) return rows([['One row, cut to', sixteenths(q.edge, false), true]]);
+        if (!q) return note('The rows show here.');
+        if (q.one) return note('One row covers it.');
         const half = inches(t.piece) / 2, full = Math.abs(q.edge - inches(t.piece)) < 1 / 32;
         return [!full && q.full <= 60 && rowPicture(q, inches(t.wall)),
-          full ? msg('ok', `It works out to ${q.rows} full rows with nothing to cut.`) : rows([['Cut the first and last row to', sixteenths(q.edge, false), true], ['Full rows between them', String(q.full)], q.full > 0 && ['First full row starts', `${sixteenths(q.first)} from the wall`]].filter(Boolean)),
+          full ? msg('ok', `It works out to ${q.rows} full rows with nothing to cut.`) : rows([['Full rows between them', String(q.full)], q.full > 0 && ['First full row starts', `${sixteenths(q.first)} from the wall`]].filter(Boolean)),
           !full && note(`If the first row goes down full width instead, the last one is ${sixteenths(q.last, false)}${q.last < half - 0.03 ? ', less than half a piece' : ''}.`)];
       }, 'div', 'stack')),
       note('For tile, ANSI A108.02 says to center and balance the room where you can, and usually not to cut smaller than half a tile. Plank makers set their own smallest row, so check the instructions. Measure both ends of the room first. Walls are rarely parallel.'),
     ],
-    tape: tape(() => { const q = now(); return q ? [[sixteenths(q.edge, false), q.one ? 'one row' : 'edge rows'], !q.one && [String(q.full), 'full rows']].filter(Boolean) : [['0"', 'edge rows']]; }),
+    tape: tape(() => { const q = now(); return q ? [[sixteenths(q.edge, false), q.one ? 'one row' : 'edge rows'], !q.one && [String(q.full), 'full rows']].filter(Boolean) : [['0"', 'edge rows']]; }, 'later'),
   };
 }
 
@@ -204,11 +212,12 @@ function level() {
   return {
     title: 'Leveler bags',
     body: [
+      answer(() => { const q = now(); return q.bags ? [`${q.bags} ${q.bags === 1 ? 'bag' : 'bags'}`, `to fill ${n(q.cuft, 2)} cubic feet`] : q.cuft ? 'Now type what a bag covers' : 'Type the area'; }),
       card('The floor', number(t, 'sqft', 'Area to level', { unit: 'sq ft' }), pickList(t, 'depth', 'Average depth', DEEP), note('Average it from a few spots. A deep corner counts for more than it looks.')),
       card('The bag', h('div', { class: 'two' }, number(t, 'cover', 'One bag covers', { unit: 'sq ft', ph: 'Label' }), pickList(t, 'at', 'At this thickness', DEEP.slice(0, 9)))),
-      card('How many', live(() => { const q = now(); return rows([['Bags', q.bags ? String(q.bags) : 'Needs the label', true], ['To fill', `${n(q.cuft, 2)} cu ft`], q.perBag > 0 && ['One bag makes', `${n(q.perBag, 2)} cu ft`]]); }), note('Rounded up to full bags, with nothing added for spills.')),
+      note('Rounded up to full bags, with nothing added for spills.'),
     ],
-    tape: tape(() => { const q = now(); return [[String(q.bags), q.bags === 1 ? 'bag' : 'bags'], [n(q.cuft, 2), 'cu ft']]; }),
+    tape: tape(() => { const q = now(); return [[String(q.bags), q.bags === 1 ? 'bag' : 'bags'], [n(q.cuft, 2), 'cu ft']]; }, 'later'),
   };
 }
 

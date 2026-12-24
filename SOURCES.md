@@ -52,7 +52,11 @@ Each lesson in the app also lists the maker's instructions it was read from. Tho
 ## Plain math, no source needed
 
 - Is it square: the Pythagorean theorem, which is where the 3-4-5 check comes from.
-- Tape math and even marks: adding, taking away and dividing inches.
+- Tape math, converting and even spacing: adding, taking away and dividing inches. 9 square feet make a square yard, and an inch is 25.4 mm.
+- Room layout: half the room each way for the center lines, then the same rule for the first and last rows as above.
+- Cartons, glue, cove base and doorway strips: the area or the length, divided by what one carton, gallon, tube or piece covers. That number is typed in from the label, and so are the open times and the temperature and humidity limits.
+- Stairs: treads and risers as rectangles, plus one strip of nosing for each tread.
+- Angle cuts: half of what is left of 180 degrees at a corner, a straight taper along a wall, and the diagonal of a square.
 - My record: the square feet of rooms marked down or done, and the hours typed in.
 - Leveler bags: the area times the average depth, divided by what one bag fills. The bag's own coverage is typed in from its label, so the app has no coverage number of its own.
 

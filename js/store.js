@@ -119,7 +119,7 @@ export function readBackup(text) {
 }
 
 // One transaction, so a restore either finishes completely or changes nothing.
-export function restore(b, replace, existing, hours, skills) {
+export function restore(b, replace, existing, hours, skills, site) {
   return tx(STORES, 'readwrite', (jobs, photos, matches, meta) => {
     if (replace) [jobs, photos, matches, meta].forEach((s) => s.clear());
     const have = new Map(replace ? [] : existing.map((j) => [j.id, j]));
@@ -129,6 +129,8 @@ export function restore(b, replace, existing, hours, skills) {
       jobs.put(j);
       [...j.photos, ...j.rooms.flatMap((r) => r.photos)].forEach((id) => wanted.add(id));
     }
+    const lists = tidySite(b.meta.find((m) => m.id === 'site'));
+    lists.punch.forEach((x) => x.photos.forEach((id) => wanted.add(id)));
     b.photos.filter((p) => wanted.has(p.id)).forEach((p) => photos.put(p));
     b.matches.forEach((m) => matches.put(m));
     if (replace) b.meta.forEach((m) => meta.put(m));
@@ -136,6 +138,7 @@ export function restore(b, replace, existing, hours, skills) {
       const theirs = (id) => b.meta.find((m) => m.id === id);
       if (theirs('hours')) meta.put(mergeHours(hours, tidyHours(theirs('hours'))));
       if (theirs('skills')) meta.put(mergeSkills(skills, theirs('skills')));
+      if (theirs('site')) meta.put(mergeSite(tidySite(site), lists));
     }
   });
 }
@@ -167,4 +170,8 @@ export function tidyJob(j) {
     extras: { ...x, prep: arr(x.prep) },
   };
 }
+export const tidySite = (x) => ({ ...obj(x), id: 'site', limits: obj(x?.limits), air: arr(x?.air).filter((e) => typeof e.id === 'string'),
+  punch: arr(x?.punch).filter((e) => typeof e.id === 'string').map((e) => ({ ...e, text: String(e.text ?? ''), where: String(e.where ?? ''), jobId: String(e.jobId ?? ''), photos: ids(e.photos) })) });
+// Two phones' lists put together. An item that is on both stays as it is here.
+const mergeSite = (mine, theirs) => { const both = (k) => [...mine[k], ...theirs[k].filter((e) => !mine[k].some((x) => x.id === e.id))]; return { ...mine, limits: { ...theirs.limits, ...mine.limits }, punch: both('punch'), air: both('air').sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)) }; };
 export const tidyHours = (h) => ({ ...obj(h), id: 'hours', list: arr(h?.list).filter((e) => typeof e.id === 'string'), ok: obj(h?.ok) });

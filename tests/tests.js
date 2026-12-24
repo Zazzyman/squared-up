@@ -231,6 +231,37 @@ example('Lessons', 'Every page says where it came from', 'No page without a sour
     ['Floors without a guide', ['carpetTile', 'vct', 'lvt', 'lvp', 'sheet', 'carpet'].filter((k) => !guideFor(k)).length, 0], ['Repeated words', WORDS.length - new Set(WORDS.map(([w]) => w)).size, 0], ['Words in order', WORDS.every(([w], i) => !i || WORDS[i - 1][0].localeCompare(w, 'en', { sensitivity: 'base', ignorePunctuation: true }) <= 0), true],
     ['Phone numbers that are not ten digits', CALLS.filter(([, , t]) => t.replace(/\D/g, '').length !== 10).length, 0], ['Repeated things in the bag', KIT.length - new Set(KIT).size, 0]]);
 
+/* ---------- quick answers on site ---------- */
+
+let q = C.roomLayout(246, 150, 24, 24);
+example('New tools', "Room layout: 20' 6\" x 12' 6\" with 24 in. tile", "Length 246 in: 9 full tiles are 216, 30 left over, 15 at each end. That is 11 rows, odd, so a tile sits on the center line. Width 150 in: 5 full tiles are 120, 30 left, 15 each side. 7 rows, odd. 11 x 7 = 77 tiles.",
+  [['Cut at the ends', q.long.edge, 15], ['Full tiles along', q.long.full, 9], ['Edge on the center line', q.long.onEdge, false], ['Cut at the sides', q.wide.edge, 15], ['Center, in', q.long.mid, 123], ['Tiles', q.tiles, 77]]);
+q = C.roomLayout(120, 100, 12, 12);
+example('New tools', "Room layout: 10' x 8' 4\" with 12 in. tile", 'Length 120 in is exactly 10 tiles, nothing to cut, even, so an edge sits on the line. Width 100 in: 7 full are 84, 16 left, 8 each side, 9 rows.',
+  [['Nothing to cut along', q.long.exact, true], ['Edge on the line', q.long.onEdge, true], ['Cut at the sides', q.wide.edge, 8], ['Tiles', q.tiles, 90]]);
+q = C.roomLayout(121, 97, 12, 12, 0.25);
+example('New tools', 'Room layout with a 1/4 in. joint', 'Length 121: 9 full tiles and 10 joints are 108 + 2.5 = 110.5, so 10.5 left, 5.25 each. That is under half a tile, so the app uses 8 full: 96 + 9 x 0.25 = 98.25, 22.75 left, 11.375 each.',
+  [['Cut at the ends', q.long.edge, 11.375], ['Full tiles', q.long.full, 8], ['Both ways add up to the room', q.wide.edge * 2 + q.wide.full * 12 + (q.wide.full + 1) * 0.25, 97]]);
+q = C.cartons(300, '10', 48);
+example('New tools', 'Cartons: 300 sq ft, 10% waste, 48 sq ft a carton', '300 x 1.1 = 330. 330 / 48 = 6.875, so 7 cartons, which cover 336.', [['With waste', q.want, 330], ['Cartons', q.count, 7], ['They cover', q.covers, 336], ['No box size, no guess', C.cartons(300, '10', 0).count, 0], ['An exact fit is not rounded up', C.cartons(440, '10', 48.4).count, 10]]);
+q = C.glueFor(1500, 180, 4);
+example('New tools', 'Glue: 1,500 sq ft at 180 sq ft a gallon, 4 gallon pails', '1,500 / 180 = 8.33 gallons. 8.33 / 4 = 2.08, so 3 pails.', [['Gallons', q.gallons, 8.3333], ['Pails', q.pails, 3], ['No label, no guess', C.glueFor(1500, 0, 4).pails, 0]]);
+q = C.baseFor(64, 3, '10', 4, 50);
+example('New tools', 'Cove base: 64 ft of wall, one 3 ft doorway, 4 ft pieces, 10% waste, 50 ft a tube', '61 ft of base. 61 x 1.1 = 67.1. 67.1 / 4 = 16.8, so 17 pieces. 61 / 50 = 1.22, so 2 tubes.', [['Base, ft', q.lf, 61], ['Pieces', q.pieces, 17], ['Tubes', q.tubes, 2], ['Doors wider than the walls', C.baseFor(2, 3, '10', 4, 50).lf, 0]]);
+q = C.stairsFor({ treads: '12', risers: '13', wide: 42, deep: 11, high: 7, stick: 144 });
+example('New tools', '12 treads and 13 risers, 42 in. wide, 11 in. deep, 7 in. high, 12 ft nosing', '12 x 42 x 11 = 5,544 and 13 x 42 x 7 = 3,822. 9,366 / 144 = 65.04 sq ft. Nosing 12 x 3.5 = 42 ft. Three 42 in. strips come out of 12 ft, so 4 pieces.', [['Square feet', q.sqft, 65.0417], ['Nosing, ft', q.noseLF, 42], ['Nosing pieces', q.sticks, 4]]);
+q = C.doorStrips([{ kind: 'Reducer', w: d(3) }, { kind: 'Reducer', w: d(6) }, { kind: 'T-mold', w: d(3) }, { kind: 'Reducer', w: d(3, 6) }, { kind: 'T-mold', w: d() }], 96);
+example('New tools', 'Doorways: reducers at 3 ft, 6 ft and 3 ft 6 in, a T-mold at 3 ft, from 8 ft pieces', 'Reducers: 6 ft from one, 3 ft 6 in + 3 ft from the next. 2 pieces, 12.5 ft. T-mold: 1 piece. The blank one is left out.', [['Kinds', q.length, 2], ['Reducer pieces', q[0].pieces, 2], ['Reducer, ft', q[0].lf, 12.5], ['T-mold pieces', q[1].pieces, 1]]);
+q = C.spacesUnder(100, 12);
+let gaps = C.evenGaps(120, '3', 12);
+example('New tools', 'Even spacing', '100 in with marks no more than 12 in apart: 100 / 12 = 8.33, so 9 spaces of 11.11. Three 12 in. things on a 120 in wall: 84 left over 4 gaps = 21. They start at 21, 54 and 87.',
+  [['Spaces', q.spaces, 9], ['Each', q.each, 11.1111], ['Gap', gaps.gap, 21], ['Second starts at', gaps.starts[1], 54], ['Third starts at', gaps.starts[2], 87], ['Too many to fit', C.evenGaps(20, '3', 12).fits, false]]);
+q = C.taper(24, 1, 120);
+example('New tools', 'Angle cuts', 'A 90 degree corner is 45 on the saw. A 135 degree corner is (180 - 135) / 2 = 22.5. A wall out 1 in over 10 ft takes 24 x 1 / 120 = 0.2 in off one side of a 24 in. tile. A 12 in. tile is 16.97 in corner to corner.',
+  [['Square corner', C.miter(90), 45], ['Wide corner', C.miter(135), 22.5], ['Not a corner', C.miter(180), null], ['Taper, in', q.cut, 0.2], ['Taper, degrees', q.angle, 0.4774], ['Diagonal', C.diagonalTile(12).across, 16.9706], ['Half', C.diagonalTile(12).half, 8.4853]]);
+const lim = { tempLow: '65', tempHigh: '85', rhLow: '', rhHigh: '65' };
+example('New tools', 'Room air against a label of 65 to 85 degrees and 65% at most', '64 is low, 70 is fine, 70% is high. With no limits typed nothing is judged.', [['64 degrees', C.airCheck({ temp: '64', rh: '50' }, lim).temp, 'low'], ['70 degrees', C.airCheck({ temp: '70', rh: '50' }, lim).temp, 'ok'], ['70 percent', C.airCheck({ temp: '70', rh: '70' }, lim).rh, 'high'], ['No limits', C.airCheck({ temp: '20', rh: '99' }, {}).temp, '']]);
+
 /* ---------- pickleball ---------- */
 
 const say = (cfg, seq) => play(cfg, [...seq].map((c) => ({ k: 'r', w: c === 'A' ? 0 : 1 })));

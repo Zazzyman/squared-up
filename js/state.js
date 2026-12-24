@@ -1,6 +1,6 @@
 // What is loaded in memory, and saving it as he types.
 
-import { all, del, get, put, shrink, tidyHours, tidyJob, uid } from './store.js';
+import { all, del, get, put, shrink, tidyHours, tidyJob, tidySite, uid } from './store.js';
 import { CUT_EXTRA } from './calc.js';
 import { addUp, floorsDown } from './record.js';
 
@@ -13,6 +13,7 @@ const fresh = () => ({
   skills: { id: 'skills', quiz: {} }, // lessons passed
   record: { id: 'record', kept: {} }, // floors from jobs he deleted
   timers: { id: 'timers', list: [] },
+  site: { id: 'site', punch: [], air: [], limits: {} }, // the punch list and the air log
   backup: { id: 'backup', at: 0, changes: 0 },
 });
 export const S = { jobs: [], matches: [], ...fresh() };
@@ -29,6 +30,7 @@ export async function load() {
   for (const m of meta) if (Object.hasOwn(start, m.id)) S[m.id] = { ...S[m.id], ...m };
   S.hours = tidyHours(S.hours);
   if (!S.skills.quiz || typeof S.skills.quiz !== 'object') S.skills.quiz = {};
+  S.site = tidySite(S.site);
   S.timers.list = Array.isArray(S.timers.list) ? S.timers.list.filter((t) => t?.id && Number.isFinite(t.end)) : [];
 }
 
@@ -114,7 +116,9 @@ export async function removeJob(j) {
   if (Object.keys(down).length) { S.record.kept = addUp(S.record.kept, down); save('meta', S.record); }
   await del('jobs', j.id);
   for (const e of S.hours.list) if (e.jobId === j.id) { e.site = j.name || e.site; save('meta', S.hours); } // the hours worked there stay
-  for (const id of [...j.photos, ...j.rooms.flatMap((r) => r.photos)]) await del('photos', id);
+  const fixes = S.site.punch.filter((x) => x.jobId === j.id);
+  if (fixes.length) { S.site.punch = S.site.punch.filter((x) => x.jobId !== j.id); save('meta', S.site); }
+  for (const id of [...j.photos, ...[...j.rooms, ...fixes].flatMap((r) => r.photos)]) await del('photos', id);
   countChange();
 }
 

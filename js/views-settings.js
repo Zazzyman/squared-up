@@ -6,7 +6,7 @@ import { ask, btn, canShare, card, h, hand, icon, msg, nav, note, pickList, rows
 import { SOURCES } from './sources.js';
 import { tour } from './scenes.js';
 
-export const VERSION = '3.1.0';
+export const VERSION = '3.2.0';
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const keepSettings = () => { save('meta', S.settings); countChange(); };
@@ -69,7 +69,7 @@ async function pickBackup(e) {
     if (replace && (S.jobs.length || S.matches.length || S.hours.list.length) && !(await ask('Replace everything on this phone?', `${plural(S.jobs.length, 'job')}, ${plural(S.hours.list.length, 'day')} of hours and ${plural(S.matches.length, 'match')} here now will be erased and swapped for the backup. This cannot be undone.`, 'Replace everything'))) return;
     try {
       await flush();
-      await restore(b, replace, S.jobs, S.hours, S.skills);
+      await restore(b, replace, S.jobs, S.hours, S.skills, S.site);
       forgetPhotoUrls();
       await load();
       if (replace) { S.backup.at = Date.parse(b.created) || 0; save('meta', S.backup); }
