@@ -1,8 +1,10 @@
 // Worked examples. The "by hand" answers were worked out on paper first, then compared with the app.
 
 import * as C from '../js/calc.js';
-import { play, newConfig } from '../js/pickle.js';
+import { newConfig, play, standings } from '../js/pickle.js';
 import * as H from '../js/hours.js';
+import * as Q from '../js/quiz.js';
+import * as R from '../js/record.js';
 import { GUIDES, KIT, NEW_JERSEY, STOPS, WORDS, CALLS, guideFor } from '../js/learn.js';
 import { gotState, orderItems, orderText } from '../js/order.js';
 import { jobSheetPdf, moisturePdf } from '../js/job-pdf.js';
@@ -260,6 +262,49 @@ const win = (c) => c.repeat(11);
 example('Pickleball', 'Best of 3', 'Teams change ends and first serve after each game. In the deciding game they change ends when someone reaches 6.',
   [['Game 2 first server', say(bo3, win('A')).serving, 1], ['Ends after game 1', say(bo3, win('A')).ends, 1], ['Games after 2', say(bo3, `${win('A')}${win('B')}`).wins.join('-'), '1-1'],
     ['Deciding game at 6 changes ends', say(bo3, `${win('A')}${win('B')}${'A'.repeat(6)}`).ends, 1], ['Match winner', say(bo3, `${win('A')}${win('B')}${win('A')}`).winner, 0]]);
+
+/* ---------- tape math ---------- */
+
+example('Tape math', "7' 3 3/8\" plus 2' 10 1/2\", take away 1' 1 7/8\"", '87.375 + 34.5 = 121.875 in. Take away 13.875 = 108 in, which is 9 ft even.',
+  [['Total, in', C.tapeSum([{ op: '+', d: d(7, 3, 0.375) }, { op: '+', d: d(2, 10, 0.5) }, { op: '-', d: d(1, 1, 0.875) }]), 108], ['A minus on the first line is ignored', C.tapeSum([{ op: '-', d: d(2) }, { op: '-', d: d(0, 6) }]), 18]]);
+const thirds = C.evenMarks(120, '3'), quarters = C.evenMarks(96, 4);
+example('Tape math', 'Even marks along a wall', "10 ft in 3 spaces: 120 / 3 = 40 in, so marks at 40 and 80. 8 ft in 4 spaces: marks at 2', 4' and 6'. One space needs no marks.",
+  [['10 ft in 3, each space, in', thirds.each, 40], ['Marks', thirds.marks.join(), '40,80'], ['8 ft in 4, marks', quarters.marks.join(), '24,48,72'], ['64 ft in 64, each space, in', C.evenMarks(768, 64).each, 12], ['One space', C.evenMarks(96, 1), null]]);
+
+/* ---------- how far along, and his record ---------- */
+
+const crewJob = tidyJob({ id: 'a', rooms: [room({ id: '1', len: d(30), wid: d(20), matId: 'ct', stage: 'down' }), room({ id: '2', len: d(50), wid: d(8), matId: 'v', stage: 'done' }), room({ id: '3', len: d(10), wid: d(10), qty: '2', matId: 'v', stage: 'prep' })], materials: [{ id: 'ct', kind: 'carpetTile' }, { id: 'v', kind: 'vct' }] });
+const along = R.jobProgress(crewJob), before3 = R.jobProgress(tidyJob({ id: 'b', rooms: [room({ len: d(10), wid: d(10) })] }));
+example('Progress', 'A gym with the floor down, a hall all done, and two offices just prepped', '600 + 400 + 2 x 100 = 1,200 sq ft. Down: 600 + 400 = 1,000, or 83.3%. The bar gives a room a third for each step: (600 x 2 + 400 x 3 + 200 x 1) / 3 = 866.7, or 72.2%.',
+  [['Square feet', along.area, 1200], ['Square feet down', along.down, 1000], ['Share down', along.laid, 0.8333], ['Share of the work', along.share, 0.7222], ['Rooms finished', along.finished, 1], ['A room from an older version', R.stageName({}), 'Not started'], ['And its job', before3.started || before3.share, 0]]);
+const worked = [{ id: '1', date: '2026-12-21', start: '07:00', end: '15:30', lunch: '30', site: 'Oak School', did: ['carpetTile', 'prep'] }, { id: '2', date: '2026-12-21', start: '18:00', end: '20:00', lunch: '', site: 'oak school ', did: ['carpetTile'] },
+  { id: '3', date: '2026-12-22', start: '07:00', end: '12:00', lunch: '', site: '', jobId: 'a', did: ['vct'] }, { id: '4', date: '2026-12-23', start: '07:00', end: '', site: 'Not finished', did: ['cove'] }, { id: '5', date: '2026-12-19', start: '07:00', end: '08:00', lunch: '', site: 'Oak School' }];
+const mine = R.record([crewJob], worked, { vct: 250 });
+example('Progress', 'My record', 'Floors: 600 carpet tile, 400 VCT, and 250 VCT kept from a job he deleted = 1,250. Hours: 8 + 2 + 5 + 1 = 16 on 3 days at 2 sites. Two shifts on one day are one day of carpet tile. A day with no finish time does not count yet.',
+  [['Square feet', mine.sqft, 1250], ['VCT', mine.floors.vct, 650], ['Hours', mine.minutes / 60, 16], ['Days', mine.days, 3], ['Sites', mine.sites, 2], ['Days of carpet tile', mine.did.carpetTile, 1], ['Days of cove base', mine.did.cove ?? 0, 0]]);
+const dated = (id, date, more = {}) => tidyJob({ id, date, status: 'scheduled', ...more });
+const now = R.todaysJobs([dated('later', '2026-12-30'), dated('soon', '2026-12-28', { time: '07:00' }), dated('early', '2026-12-23', { time: '06:00' }), dated('on', '2026-12-21', { dateEnd: '2026-12-28', status: 'progress' }), dated('over', '2026-12-23', { status: 'done' }), dated('gone', '2026-12-20'), dated('blank', '')], '2026-12-23');
+example('Progress', "Today's job on December 23", 'The job in progress from December 21 to 28 comes first, then the one that starts at 6 today. Finished, past and undated jobs stay out. The next one is December 28.',
+  [['Now', now.now.id, 'on'], ['Also today', now.more.map((j) => j.id).join(), 'early'], ['Next', now.next.id, 'soon']]);
+
+/* ---------- quizzes ---------- */
+
+const skills = { id: 'skills', quiz: {} };
+const tries = [R.keepScore(skills, 'vct', 3, 5, 1), R.keepScore(skills, 'vct', 4, 5, 2), R.keepScore(skills, 'vct', 2, 5, 3)];
+const both = R.mergeSkills({ quiz: { vct: { best: 4, of: 5 }, cove: { best: 5, of: 5 } } }, { quiz: { vct: { best: 5, of: 5 }, cove: { best: 2, of: 5 }, dust: { best: 5, of: 5 }, gym: { best: 1, of: 0 } } });
+example('Quizzes', 'Passing a lesson', 'One miss is fine: 4 of 5 passes and 3 of 5 does not. The best try is kept. Adding a backup keeps the better score of the two.',
+  [['3 of 5', tries[0], false], ['4 of 5', tries[1], true], ['Still passed after a bad try', tries[2], true], ['Best kept', skills.quiz.vct.best, 4], ['VCT after adding a backup', both.quiz.vct.best, 5], ['Cove base after adding a backup', both.quiz.cove.best, 5], ['Lesson only in the backup', both.quiz.dust?.best, 5], ['Damaged score', both.quiz.gym === undefined, true]]);
+const asked = Object.values(Q.QUIZ).flat(), DRILLS = ['lay', 'tape', 'words'], day = (n) => H.addDays('2026-12-23', n);
+const runs = Object.keys(Q.QUIZ).concat('words').flatMap((id) => Q.quizFor(id));
+example('Quizzes', 'The questions hold together', 'Every lesson has a quiz or a drill. Each question has three different answers and the right one is always on the screen. The question and the word of the day go through the whole list before one comes back.',
+  [['Lessons with no quiz', R.LESSONS.filter((id) => !Q.QUIZ[id] && !DRILLS.includes(id)).length, 0], ['Quizzes with no lesson', Object.keys(Q.QUIZ).filter((id) => !R.LESSONS.includes(id)).length, 0], ['Quizzes under 4 questions', Object.values(Q.QUIZ).filter((l) => l.length < 4).length, 0],
+    ['Questions without 3 different answers', asked.filter(([, a]) => a.length !== 3 || new Set(a).size !== 3).length, 0], ['Repeated questions', asked.length - new Set(asked.map(([a]) => a)).size, 0], ['Right answer missing', runs.filter((q) => !q.options.includes(q.right) || new Set(q.options).size !== 3).length, 0],
+    ['Different questions in a full round', new Set(Array.from({ length: Q.QUESTION_COUNT }, (_, i) => Q.dayQuestion(day(i)).ask)).size, asked.length], ['Different words in a full round', new Set(Array.from({ length: WORDS.length }, (_, i) => Q.dayWord(day(i))[0])).size, WORDS.length],
+    ['Same question all day', JSON.stringify(Q.dayQuestion('2026-12-25')) === JSON.stringify(Q.dayQuestion('2026-12-25')), true]]);
+
+const wins = (names, team, n = 11, mode = 'doubles') => ({ cfg: newConfig({ mode, scoring: 'rally', to: 11, bestOf: 1, names }), events: Array.from({ length: n }, () => ({ k: 'r', w: team })) });
+example('Pickleball', 'Standings', 'Al and Bo beat Cy and Di. Bo and Di beat Al and Cy. Cy beats Di in singles. A match that was not finished does not count. "al " is the same person as Al.',
+  [['In order', standings([wins([['Al', 'Bo'], ['Cy', 'Di']], 0), wins([['al ', 'Cy'], ['Bo', 'Di']], 1), wins([['Di', 'nobody'], ['Cy', 'nobody']], 1, 11, 'singles'), wins([['Al', 'Bo'], ['Cy', 'Di']], 1, 6)]).map((p) => `${p.name} ${p.won}-${p.lost}`).join(', '), 'Bo 2-0, Al 1-1, Cy 1-2, Di 1-2']]);
 
 /* ---------- independent checks on thousands of random rooms ---------- */
 

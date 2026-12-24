@@ -123,8 +123,6 @@ export function stairGeo(r) {
   };
 }
 
-export const hasSize = (r) => roomGeo(r).area > 0;
-
 /* ---------- roll goods: breadths, seams and a cut list ---------- */
 
 export const runDir = (r) =>
@@ -443,6 +441,6 @@ export function levelerBags(sqft, depth, coverSqft, coverDepth) {
 export const tapeSum = (list) => list.reduce((t, x, i) => t + (i && x.op === '-' ? -1 : 1) * inches(x.d), 0);
 // Equal spaces along a length, with a mark at the end of each one: 8 ft in 4 spaces is marked at 2, 4 and 6 ft.
 export function evenMarks(total, spaces) {
-  const n = Math.min(60, Math.floor(num(spaces)));
-  return total > EPS && n > 1 ? { each: total / n, marks: Array.from({ length: n - 1 }, (_, i) => (total * (i + 1)) / n) } : null;
+  const n = Math.floor(num(spaces));
+  return total > EPS && n > 1 && n < 1000 ? { each: total / n, marks: Array.from({ length: n - 1 }, (_, i) => (total * (i + 1)) / n) } : null;
 }

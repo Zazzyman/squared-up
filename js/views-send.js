@@ -3,7 +3,7 @@
 import { roomGeo } from './calc.js';
 import { jobSheetPdf, moisturePdf } from './job-pdf.js';
 import { gotState, orderItems, orderText } from './order.js';
-import { btn, canShare, h, hand, nav, note, redraw, safeName, sheet, tape, tick, toast } from './ui.js';
+import { btn, canShare, h, hand, note, redraw, safeName, sheet, tape, tick, toast } from './ui.js';
 import { plural } from './words.js';
 
 async function shareText(body, close, what) {

@@ -10,7 +10,7 @@ The rules were read on December 23, 2026. They are general information, not lega
 | --- | --- |
 | Asbestos flooring comes out only by a licensed contractor with permitted workers, or a flooring contractor the state has exempted, with training and 10 days of notice | [NJ Department of Health vinyl asbestos tile guide](https://www.nj.gov/health/ceohs/documents/asbestos/asb_vat_guide.pdf), December 2025, [its asbestos questions](https://www.nj.gov/health/ceohs/asbestos/asbestos-faq/) and [NJ Department of Labor](https://www.nj.gov/labor/safetyandhealth/programs-services/asbestos/) |
 | Flooring from 1980 or earlier counts as asbestos until shown otherwise. No sanding, no dry scraping, no dry sweeping | [OSHA 1926.1101](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101) and the [Resilient Floor Covering Institute](https://rfci.com/wp-content/uploads/2026/04/RWP_MASTER_English_2018.pdf) |
-| No dry grinding or dry cutting of masonry unless water cannot be used on that job | [NJ Department of Health](https://nj.gov/health/workplacehealthandsafety/documents/occupational-health-surveillance/dry_cutting.pdf) and [N.J.S.A. 34:5-182](https://codes.findlaw.com/nj/title-34-labor-and-workmens-compensation/nj-st-sect-34-5-182/). The copy of the law that was read is current to January 1, 2024 |
+| No dry grinding or dry cutting of masonry unless water cannot be used on that job | [NJ Department of Health](https://nj.gov/health/workplacehealthandsafety/documents/occupational-health-surveillance/dry_cutting.pdf) and [N.J.S.A. 34:5-182](https://codes.findlaw.com/nj/title-34-labor-and-workmens-compensation/nj-st-sect-34-5-182/), read again in the [Department of Health's copy of the law](https://nj.gov/health/workplacehealthandsafety/documents/silicosis/njdrycutting.pdf). The FindLaw copy is current to January 1, 2024 |
 | The federal dust rule, which allows more than New Jersey does | [OSHA 1926.1153](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153) |
 | Some rubbery gym floors give off mercury | [NJ Department of Health](https://www.nj.gov/health/ceohs/documents/njdoh_mercury%20faq_2020.pdf) |
 | Overtime past 40 hours, breaks, pay stubs, deductions, six years to complain | [NJ Department of Labor wage questions](https://www.nj.gov/labor/wageandhour/support/faqs/wageandhourworkerfaqs.shtml) |
@@ -19,9 +19,11 @@ The rules were read on December 23, 2026. They are general information, not lega
 | Prevailing wage on public work | [NJ Department of Labor](https://www.nj.gov/labor/wageandhour/support/faqs/pwprevailingwagefaqs.shtml), with the [Atlantic County flooring sheet of July 15, 2026](https://lwdwebpt.dol.state.nj.us/archivewages/196090655-atlantic-7-15-2026.pdf) as the example |
 | Earned sick leave | [NJ Department of Labor](https://www.nj.gov/labor/myworkrights/leave-benefits/sick-leave/) and [the law](https://www.nj.gov/labor/myworkrights/leave-benefits/sick-leave/law.shtml) |
 | Workers' compensation | [Injured worker protections](https://www.nj.gov/labor/workerscompensation/injured-worker-protections/) and [questions](https://www.nj.gov/labor/workerscompensation/get-support/faqs/workerfaqs.shtml) |
-| Being paid on a 1099 | [NJ Department of Labor](https://www.nj.gov/labor/myworkrights/worker-protections/independent_contractors/) |
+| Being paid on a 1099, and the state rule that took effect October 1, 2026 | [NJ Department of Labor](https://www.nj.gov/labor/myworkrights/worker-protections/independent_contractors/) and [its announcement of the rule](https://nj.gov/labor/lwdhome/press/2026/20260505_ABC.shtml) |
 | Safety gear, refusing dangerous work, who covers New Jersey | OSHA [workers](https://www.osha.gov/workers), [1926.95](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95), [right to refuse](https://www.osha.gov/workers/right-to-refuse) and [state plans](https://www.osha.gov/stateplans/nj) |
 | Over 50 pounds takes two people | [NIOSH 2026-119](https://www.cdc.gov/niosh/media/pdfs/2026/09/2026-119.pdf) and [OSHA](https://www.osha.gov/etools/electrical-contractors/materials-handling/heavy) |
+
+The quiz questions come from the same lessons, so they have the same sources.
 
 Each lesson in the app also lists the maker's instructions it was read from. Those are examples from one or two makers, not rules for every product.
 
@@ -36,6 +38,7 @@ Each lesson in the app also lists the maker's instructions it was read from. Tho
 | Sheet vinyl loses ½ in. at each seam | [Armstrong commercial sheet instructions](https://www.armstrongflooring.com/cdn/installation/AF-1085-924_8.5x11_COM-Sheet-HET-HOM_Install_ENG.pdf) |
 | Tile waste of 10%, or 15% for harder layouts | [Clé Tile](https://www.cletile.com/blogs/cle-education/how-much-extra-tile-to-buy) |
 | Carpet tile adhesive, 350 to 400 sq ft per gallon rolled, 220 to 260 with a U-notch | [Interface](https://www.interface.com/US/en-US/carpet-tile/installation.html) |
+| Carpet tile patterns, the arrow on the back, the 6-8-10 check for the first two lines, and half a tile as the smallest cut at a wall | [Interface installation instructions](https://www.interface.com/content/dam/interfaceinc/interface/technical/ams/installation-instructions/InstallationInstructions_GlasBac_2021.pdf) |
 | Thinset, 85 to 95 sq ft per 50 lb bag (1/4 x 1/4) and 60 to 67 (1/4 x 3/8) | [Custom Building Products, MultiSet](https://www.custombuildingproducts.com/products/multiset-economical-thin-set-mortar-2) |
 | Three moisture tests for the first 1,000 sq ft, then one for each additional 1,000 | [NRMCA CIP 28](https://www.nrmca.org/wp-content/uploads/2021/01/28pr.pdf) |
 | Pickleball scoring, server numbers, sides, end changes and rally scoring | [2027 USA Pickleball Rulebook](https://usapickleball.org/wp-content/uploads/usa-pickleball-official-rulebook-2027.pdf), rules 4.A, 5.A, 5.B, 6.B, 14.A, 15.C and 21 |
@@ -49,6 +52,8 @@ Each lesson in the app also lists the maker's instructions it was read from. Tho
 ## Plain math, no source needed
 
 - Is it square: the Pythagorean theorem, which is where the 3-4-5 check comes from.
+- Tape math and even marks: adding, taking away and dividing inches.
+- My record: the square feet of rooms marked down or done, and the hours typed in.
 - Leveler bags: the area times the average depth, divided by what one bag fills. The bag's own coverage is typed in from its label, so the app has no coverage number of its own.
 
 ## Seen in search results only

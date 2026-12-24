@@ -4,7 +4,7 @@ import { isBlank, jobTotals, moistureStatus, num, testsNeeded } from './calc.js'
 import { METHODS } from './job-pdf.js';
 import { today } from './state.js';
 import { uid } from './store.js';
-import { btn, card, changed, checklist, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, picker, redraw, seg, text, toggle } from './ui.js';
+import { btn, card, checklist, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, picker, redraw, seg, text, toggle } from './ui.js';
 import { sendMoisture } from './views-send.js';
 
 const learn = (id, label) => h('a', { class: 'btn quiet wide', href: `#/learn/${id}` }, icon('book'), label);

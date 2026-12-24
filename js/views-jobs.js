@@ -10,7 +10,6 @@ import { STATUSES, uid } from './store.js';
 import { ask, btn, card, changed, checklist, dims, dropBtn, field, fill, fold, h, hero, handPhotos, icon, iconBtn, live, msg, n, nav, note, numInput, number, photoGrid, pickList, picker, redraw, s, seg, tape, text, toast, toggle } from './ui.js';
 import { clockButton } from './views-hours.js';
 import { sendAsks } from './views-send.js';
-import { backupNudge, installCard } from './views-settings.js';
 import { clock, roomLabel, roomSize, shortDate } from './words.js';
 
 const statusName = (k) => STATUSES.find(([a]) => a === k)[1];

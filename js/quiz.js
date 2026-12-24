@@ -41,7 +41,7 @@ export const QUIZ = {
     ['Where does the first tile go?', ['Where the chalk lines cross', 'Along the longest wall', 'At the door'], 'Then work outward in stair steps.'],
     ['When does tile go down on the glue?', ['After the glue dries all the way', 'While it is still wet', 'About a minute after spreading'], 'Laid in wet glue, the tile can be stuck for good.'],
     ['What is the smallest a tile at the wall should be?', ['Half a tile', 'A quarter tile', 'Any size'], 'Shift the starting line if the cuts come out smaller.'],
-    ['Which side do you cut from?', ['The back', 'The front', 'Either one'], 'The back is firm and it keeps the face clean.'],
+    ['Which side do you cut from?', ['The back', 'The front', 'Either one'], 'That is how the maker wants it cut.'],
     ['Ten 24 inch tiles in a row should measure what?', ['20 feet, give or take 1/4 inch', '19 feet 6 inches', '21 feet'], 'More than that and they are too loose. Less and they are squeezed.'],
   ],
   vct: [
@@ -59,9 +59,9 @@ export const QUIZ = {
   ],
   rolls: [
     ['How much longer than the measurement does a cut start?', ['At least 3 inches', 'Exactly the measurement', 'At least 2 feet'], 'It gets trimmed to fit at the wall.'],
-    ['Can you turn a piece around to save carpet?', ['No, the pile runs the same way in pieces that meet', 'Yes, nobody will see', 'Yes, if the piece is small'], 'A turned piece looks like a different color.'],
+    ['Can you turn a piece around to save carpet?', ['No, the pile runs the same way in pieces that meet', 'Yes, nobody will see', 'Yes, if the piece is small'], 'Mark an arrow on the back of every cut, so none gets turned by mistake.'],
     ['What do you write on the back of a cut?', ['The room, the number and an arrow', 'Nothing', 'The time'], 'The arrow shows which way the pile runs.'],
-    ['Where should seams not land?', ['In doorways and where people turn', 'In an office', 'Near a long wall'], 'That is where they wear and open up first.'],
+    ['Where should seams not land?', ['In doorways and where people turn', 'In an office', 'Near a long wall'], 'Ask your lead where the seams land before anything is cut.'],
   ],
   cove: [
     ['What goes up first?', ['The corners', 'The longest wall', 'The last piece'], 'Then the straight pieces are cut to fit tight between them.'],

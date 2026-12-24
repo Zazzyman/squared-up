@@ -2,13 +2,16 @@
 
 A phone app for a new helper on a commercial flooring crew in New Jersey. It also keeps pickleball scores.
 
-- **Jobs:** where to be and when, the lead's number, questions to ask, to-dos, notes and photos.
+- **Today:** clock in and out, today's job, and a question and a trade word for the day.
+- **Jobs:** where to be and when, the lead's number, questions to ask, to-dos, notes and photos. Mark each room as it goes from bare slab to done and the floor on the job page fills in.
 - **Measure:** L-shapes, closets, cutouts, stairs, and "rooms exactly alike" for hotels, offices and schools.
 - **Materials:** what the job takes, seams and roll cuts, and a check to count it against what showed up.
 - **Checks:** a stop sign for old floors, floor prep, and a moisture test log.
-- **Hours:** start and finish times, breaks, hours past 40, and weeks to compare with a pay stub. No pay math.
-- **Learn:** when to stop and ask, how each kind of floor goes down, tape measure practice, trade words, and New Jersey's rules on pay and safety.
-- **Tools:** add up areas, check a corner for square, plan the first and last row, count leveler bags, and pack the bag.
+- **Hours:** start and finish times, breaks, hours past 40, and weeks to compare with a pay stub. No pay math. "My record" adds up the square feet, days and kinds of work.
+- **Learn:** when to stop and ask, how each kind of floor goes down, carpet tile patterns, trade words, and New Jersey's rules on pay and safety. Each lesson has a short quiz or a drill, and passing it lays a tile on the Learn floor.
+- **Tools:** tape math, timers, areas, corners, first and last rows, leveler bags, and packing the bag.
+
+A short film plays the first time it opens, then once a day. There is another when a floor is all down, a lesson is passed or a match is won. All of them can be skipped, the daily one can be turned off in Settings, and phones set to reduce motion get still pictures.
 
 There is nothing in it about customers, prices or running a business.
 
@@ -33,6 +36,9 @@ python -m http.server 8000
 ## Change it
 
 - `js/calc.js` holds the measuring and material math, `js/hours.js` the hours, `js/pickle.js` the scoring rules. `js/order.js` makes the material check and `js/job-pdf.js` the PDFs.
+- `js/quiz.js` holds the quiz questions. Every answer has to come from that lesson's page. `js/record.js` works out how far along rooms, jobs and lessons are.
+- `js/gl.js` draws the floors in 3D with plain WebGL 2, and `js/scenes.js` sets up the pictures and the films. Nothing is downloaded for them. `js/floors.js` has flat drawings for phones without 3D.
+- `fonts/cut.ttf`, the lettering for the numbers, was drawn for this app. `python make/font.py` writes it again.
 - `js/learn.js` holds the lessons and the New Jersey rules, each with its source. Rules change, so read the sources again now and then, fix what moved, and update the `CHECKED` date at the top.
 - `tests/index.html` runs the worked examples. The page title says PASS or FAIL.
 - After changing any file, raise `VERSION` in `sw.js` and in `js/views-settings.js`. Phones only pick up a new version when that number changes.

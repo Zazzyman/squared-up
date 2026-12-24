@@ -1,12 +1,12 @@
 // Materials: what the job takes, worked out from the measured rooms.
 
-import { KINDS, KIND_ORDER, PATTERNS, cutGroups, dim, ftIn, inches, isBlank, jobTotals, materialResult, patternWaste, roomGeo, roomQty, runDir, trimResult, trimRooms } from './calc.js';
+import { KINDS, KIND_ORDER, PATTERNS, cutGroups, dim, ftIn, inches, isBlank, materialResult, patternWaste, roomGeo, roomQty, runDir, trimResult, trimRooms } from './calc.js';
 import { swatch } from './scenes.js';
 import { guideFor } from './learn.js';
 import { roomSketch, shelfSketch } from './sketch.js';
 import { newMaterial, reuse, usedBefore } from './state.js';
 import { uid } from './store.js';
-import { ask, btn, card, changed, dims, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, pickList, redraw, rows, seg, sheet, tape, text, tile, toggle } from './ui.js';
+import { ask, btn, card, changed, dims, dropBtn, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, seg, sheet, tape, text, tile, toggle } from './ui.js';
 import { jobTape } from './views-jobs.js';
 import { sendSheet } from './views-send.js';
 import { materialName, plural, roomLabel } from './words.js';
