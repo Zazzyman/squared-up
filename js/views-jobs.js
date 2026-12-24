@@ -2,17 +2,19 @@
 
 import { dim, ftIn, inches, jobTotals, num, roomGeo } from './calc.js';
 import { hm, shiftMinutes } from './hours.js';
-import { roomSketch } from './sketch.js';
+import { floorDown, roomScene, swatch } from './scenes.js';
+import { STAGES, jobProgress, nextStage, stageName, stageNo } from './record.js';
+import { roomSketch, roomThumb } from './sketch.js';
 import { S, copyJob, copyRoom, createJob, removeJob, removePhoto, today } from './state.js';
 import { STATUSES, uid } from './store.js';
-import { ask, btn, card, changed, checklist, dims, dropBtn, field, h, handPhotos, icon, iconBtn, live, msg, n, nav, note, numInput, number, photoGrid, pickList, picker, redraw, seg, tape, text, toast, toggle } from './ui.js';
+import { ask, btn, card, changed, checklist, dims, dropBtn, field, fill, fold, h, hero, handPhotos, icon, iconBtn, live, msg, n, nav, note, numInput, number, photoGrid, pickList, picker, redraw, s, seg, tape, text, toast, toggle } from './ui.js';
 import { clockButton } from './views-hours.js';
 import { sendAsks } from './views-send.js';
 import { backupNudge, installCard } from './views-settings.js';
 import { clock, roomLabel, roomSize, shortDate } from './words.js';
 
 const statusName = (k) => STATUSES.find(([a]) => a === k)[1];
-const dayName = (iso) => {
+export const dayName = (iso) => {
   const t = new Date();
   if (iso === today()) return 'Today';
   t.setDate(t.getDate() + 1);
@@ -26,15 +28,39 @@ export const blocked = (j) => j.safe.old === 'yes' && !j.safe.ok; // an old floo
 
 const list = { filter: '', q: '' };
 
-function jobRow(j) {
-  const t = jobTotals(j), left = j.todo.filter((x) => !x.done).length, asks = j.asks.filter((x) => !x.done).length, live = j.status !== 'done';
+// What the floor in the pictures is made of: whatever covers the most area on this job.
+export function floorOf(j) {
+  const by = {};
+  for (const r of j.rooms) { const k = j.materials.find((m) => m.id === r.matId)?.kind; if (k) by[k] = (by[k] || 0) + roomGeo(r).sqft; }
+  return Object.entries(by).sort((x, y) => y[1] - x[1])[0]?.[0] || j.materials[0]?.kind || 'prep';
+}
+// Plays when the last bare room on a job goes down. was is how the job stood before the tap.
+function lastRoom(j, was) {
+  const p = jobProgress(j);
+  if (p.area > 0 && p.laid >= 1 && was.laid < 1) floorDown(floorOf(j), Math.round(p.area), j.name || 'this job');
+}
+const percent = (x) => `${x > 0 && x < 0.01 ? 1 : x < 1 ? Math.min(99, Math.round(x * 100)) : 100}%`;
+
+export function jobRow(j) {
+  const t = jobTotals(j), left = j.todo.filter((x) => !x.done).length, asks = j.asks.filter((x) => !x.done).length, live = j.status !== 'done', p = jobProgress(j);
   const late = j.status === 'scheduled' && j.date && j.date < today();
   const when = booked(j) && (late ? `${shortDate(j.date)} has passed` : j.status === 'progress' && j.dateEnd ? `To ${shortDate(j.dateEnd)}` : `${dayName(j.date)}${j.time ? `, ${clock(j.time)}` : ''}${j.dateEnd > j.date ? ` to ${shortDate(j.dateEnd)}` : ''}`);
-  return h('a', { class: 'tap', href: `#/job/${j.id}` },
+  return h('a', { class: 'tap', href: `#/job/${j.id}` }, swatch(floorOf(j), 2, 2),
     h('span', { class: 'grow' }, h('b', {}, j.name || 'Untitled job'), j.address && h('span', { class: 'sub' }, j.address),
       h('span', { class: 'tags' }, h('span', { class: `tag ${j.status}` }, statusName(j.status)), when && h('span', { class: `tag ${late ? 'fail' : ''}` }, when),
-        live && blocked(j) && h('span', { class: 'tag fail' }, 'Old floor, do not touch'), live && left > 0 && h('span', { class: 'tag' }, `${left} to do`), live && asks > 0 && h('span', { class: 'tag' }, `${asks} to ask`))),
+        live && blocked(j) && h('span', { class: 'tag fail' }, 'Old floor, do not touch'), live && left > 0 && h('span', { class: 'tag' }, `${left} to do`), live && asks > 0 && h('span', { class: 'tag' }, `${asks} to ask`)),
+      p.started && [fill(p.share, p.share >= 1 ? 'full' : ''), h('span', { class: 'sr' }, `${percent(p.share)} done`)]),
     t.sqft > 0 && h('span', { class: 'big' }, n(t.sqft, 0), h('small', {}, 'sq ft')));
+}
+const digits = (p) => p.replace(/[^\d+*#,]/g, '');
+const mapLink = (j) => j.address.trim() && h('a', { class: 'btn', href: `https://maps.apple.com/?q=${encodeURIComponent(j.address.trim())}`, target: '_blank', rel: 'noopener noreferrer' }, icon('pin'), 'Directions');
+const callLinks = (j) => digits(j.leadPhone) && [h('a', { class: 'btn', href: `tel:${digits(j.leadPhone)}` }, icon('phone'), `Call ${j.lead.trim().split(/\s+/)[0] || 'lead'}`), h('a', { class: 'btn', href: `sms:${digits(j.leadPhone)}` }, icon('chat'), 'Text')];
+// Directions, call and text, right where a thumb finds them.
+export function reach(j) {
+  const list = [mapLink(j), callLinks(j)].flat().filter(Boolean);
+  if (!list.length) return j.park ? card(null, h('p', {}, j.park)) : null;
+  if (list.length % 2) list[0].classList.add('span');
+  return card(null, j.park && h('p', {}, j.park), h('div', { class: 'two' }, list));
 }
 const GROUPS = [['progress', 'Working on'], ['scheduled', 'Coming up'], ['done', 'Done']];
 const newest = (a, b) => b.updated - a.updated;
@@ -45,22 +71,24 @@ export function viewJobs() {
     const words = list.q.trim().toLowerCase();
     const found = S.jobs.filter((j) => (!list.filter || j.status === list.filter) && (!words || `${j.name} ${j.address} ${j.lead} ${j.park} ${j.notes}`.toLowerCase().includes(words)))
       .sort(list.filter === 'scheduled' ? soonest : newest);
-    if (!S.jobs.length) return h('div', { class: 'empty' }, icon('jobs'), h('b', {}, 'No jobs yet'), 'Tap New job and type the site name. New to flooring? Start with Learn.');
+    if (!S.jobs.length) return h('div', { class: 'empty' }, h('b', {}, 'No jobs yet'), 'Tap New job and type the site name. Add its rooms, and the floor up top fills in as they go down.');
     if (!found.length) return h('div', { class: 'empty' }, h('b', {}, 'Nothing matches'), 'Try another word or tap All.');
-    if (list.filter || words) return found.map(jobRow);
+    if (list.filter || words) return h('div', { class: 'stack' }, found.map(jobRow));
     const parts = GROUPS.map(([k, title]) => [title, found.filter((j) => j.status === k).sort(k === 'scheduled' ? soonest : newest)]).filter(([, l]) => l.length);
-    return parts.map(([title, l]) => [parts.length > 1 && h('h2', { class: 'sect' }, title), l.map(jobRow)]).flat(2).filter(Boolean);
+    return parts.map(([title, l]) => [parts.length > 1 && h('h2', { class: 'sect' }, title), h('div', { class: 'stack' }, l.map(jobRow))]).flat().filter(Boolean);
   };
-  const box = h('div', { class: 'stack' }, show());
+  const box = h('div', { class: 'group' }, show());
   const again = () => box.replaceChildren(...[show()].flat());
   const chips = h('div', { class: 'chips scroll', role: 'group', 'aria-label': 'Show jobs' }, [['', 'All'], ...STATUSES].map(([k, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(list.filter === k), onclick: (e) => {
     list.filter = k;
     chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
     again();
   } }, `${t} ${k ? S.jobs.filter((j) => j.status === k).length : S.jobs.length}`)));
+  const going = S.jobs.filter((j) => j.status === 'progress').sort(newest), lead = going[0], coming = S.jobs.filter((j) => j.status === 'scheduled').length, p = lead && jobProgress(lead);
   return {
-    title: 'Squared Up',
-    body: [installCard(), backupNudge(),
+    title: 'Jobs',
+    body: [
+      hero(lead ? `${going.length} going` : coming ? `${coming} coming up` : S.jobs.length ? 'All caught up' : 'Nothing yet', lead && [`${lead.name || 'Untitled job'}${p.laid ? `, ${percent(p.laid)} of the floor is down.` : ', no floor down yet.'}`], roomScene(lead ? floorOf(lead) : 'carpetTile', lead ? p.laid : 0.4)),
       S.jobs.length > 4 && h('input', { type: 'search', placeholder: 'Find a job', 'aria-label': 'Find a job', value: list.q, oninput: (e) => { list.q = e.target.value; again(); } }),
       S.jobs.length > 1 && chips, box],
     action: [btn('New job', () => nav.go(`#/job/${createJob().id}`), 'main', 'plus')],
@@ -69,39 +97,57 @@ export function viewJobs() {
 
 /* ---------- one job ---------- */
 
-const digits = (p) => p.replace(/[^\d+*#,]/g, '');
+// Tap the right side to move a room along. It goes round again after All done.
+function stageRow(j, r, link) {
+  const no = stageNo(r), g = roomGeo(r);
+  return h('div', { class: 'stage' }, link,
+    h('button', { type: 'button', 'aria-label': `${roomLabel(r)}: ${stageName(r)}. Tap to change it to ${STAGES.find(([k]) => k === nextStage(r))[1]}.`, onclick: () => {
+      const was = r.stage || '', before = jobProgress(j);
+      r.stage = nextStage(r);
+      if (j.status === 'scheduled' && r.stage) j.status = 'progress';
+      redraw();
+      lastRoom(j, before);
+      toast(`${roomLabel(r)}: ${stageName(r)}`, 'Undo', () => { r.stage = was; redraw(); });
+    } }, h('span', { class: `steps ${no === 3 ? 'all' : ''}`, 'aria-hidden': 'true' }, [1, 2, 3].map((k) => h('i', { class: no >= k ? 'on' : '' }))), stageName(r), !g.area && h('span', { class: 'sr' }, 'No size yet')));
+}
 
 export function viewJob(j) {
-  const mine = S.hours.list.filter((e) => e.jobId === j.id).reduce((t, e) => t + shiftMinutes(e), 0);
+  const mine = S.hours.list.filter((e) => e.jobId === j.id).reduce((t, e) => t + shiftMinutes(e), 0), p = jobProgress(j), asks = j.asks.filter((x) => !x.done).length, left = j.todo.filter((x) => !x.done).length, photos = j.photos.length;
+  const when = j.date ? `${dayName(j.date)}${j.time ? `, ${clock(j.time)}` : ''}${j.dateEnd > j.date ? ` to ${shortDate(j.dateEnd)}` : ''}` : '';
+  const big = p.area ? (p.laid >= 1 ? 'Floor is down' : p.laid ? `${percent(p.laid)} down` : p.started ? 'Getting ready' : 'Bare floor') : 'New job';
   return {
     title: j.name || 'New job',
     body: [
-      card(null,
+      hero(big, [[statusName(j.status), when].filter(Boolean).join('. ')], roomScene(floorOf(j), p.laid)),
+      blocked(j) && h('a', { class: 'msg bad', href: `#/job/${j.id}/checks` }, 'Old floor here. Do not cut, sand, scrape or sweep it until your lead says it was tested.'),
+      reach(j),
+      j.rooms.length > 0 && [h('h2', { class: 'sect' }, 'Rooms', h('small', {}, `${p.finished} of ${p.rooms} finished`)), note('Tap the right side of a room each time it moves along.'),
+        h('div', { class: 'stack' }, j.rooms.map((r) => stageRow(j, r, h('a', { class: 'tap', href: `#/job/${j.id}/measure/${r.id}` }, h('span', { class: 'grow' }, h('b', {}, roomLabel(r)), h('span', { class: 'sub' }, roomGeo(r).area ? `${n(roomGeo(r).sqft, 0)} sq ft` : 'Needs measurements'))))))],
+      fold('The site', [j.address, j.public && 'Public job'].filter(Boolean).join('. ') || 'Name, address, parking', !j.name,
         text(j, 'name', 'Site name', { caps: 'words', ph: 'School, store or building' }),
         text(j, 'address', 'Address', { caps: 'words' }),
         text(j, 'park', 'Where to park and check in', { ph: 'Loading dock, ask for security' }),
-        live(() => j.address.trim() && h('a', { class: 'btn wide', href: `https://maps.apple.com/?q=${encodeURIComponent(j.address.trim())}`, target: '_blank', rel: 'noopener noreferrer' }, icon('pin'), 'Directions'))),
-      card('Your lead', h('div', { class: 'two' }, text(j, 'lead', 'Name', { caps: 'words' }), text(j, 'leadPhone', 'Phone', { type: 'tel' })),
-        live(() => digits(j.leadPhone) && h('div', { class: 'two' }, h('a', { class: 'btn', href: `tel:${digits(j.leadPhone)}` }, icon('phone'), 'Call'), h('a', { class: 'btn', href: `sms:${digits(j.leadPhone)}` }, icon('chat'), 'Text')))),
-      card('When', seg('', STATUSES, j.status, (v) => { j.status = v; redraw(); }),
+        live(() => { const m = mapLink(j); if (m) m.classList.add('wide'); return m; }),
+        toggle(j, 'public', 'Public job', 'A school, town or state building. Overtime can work differently.')),
+      fold('Your lead', [j.lead, j.leadPhone].filter(Boolean).join(', ') || 'Name and phone', !j.name && !j.lead, h('div', { class: 'two' }, text(j, 'lead', 'Name', { caps: 'words' }), text(j, 'leadPhone', 'Phone', { type: 'tel' })), live(() => { const l = callLinks(j); return l && h('div', { class: 'two' }, l); })),
+      fold('When', when || 'Days and start time', !j.date, seg('', STATUSES, j.status, (v) => { j.status = v; redraw(); }),
         h('div', { class: 'two' }, picker(j, 'date', 'First day', 'date'), picker(j, 'dateEnd', 'Last day', 'date'), picker(j, 'time', 'Be there at', 'time')),
         live(() => {
           if (!booked(j)) return null;
           if (j.dateEnd && j.dateEnd < j.date) return msg('warn', 'The last day is before the first day.');
           const same = S.jobs.filter((x) => x !== j && booked(x) && x.date <= lastDay(j) && lastDay(x) >= j.date);
           return same.length > 0 && msg('warn', `Also on those days: ${same.map((x) => x.name || 'Untitled job').join(', ')}.`);
-        }),
-        toggle(j, 'public', 'Public job', 'A school, town or state building. Overtime can work differently.')),
-      card('Your hours here', mine > 0 && h('p', {}, `${hm(mine)} so far.`), clockButton(j), h('a', { class: 'btn quiet wide', href: '#/hours' }, icon('clock'), 'All my hours')),
-      card('Ask your lead', checklist(j, 'asks', { id: 'ask', label: 'A question', ph: 'Something to ask', open: [!j.asks.length && note('Write questions down as they come up and ask them together. Tick one off when you have the answer.')], more: ASKS.map((t) => ({ text: t })) }),
+        })),
+      fold('Ask your lead', asks ? `${asks} to ask` : j.asks.length ? 'All answered' : 'Save up your questions', asks > 0, checklist(j, 'asks', { id: 'ask', label: 'A question', ph: 'Something to ask', open: [!j.asks.length && note('Write questions down as they come up and ask them together. Tick one off when you have the answer.')], more: ASKS.map((t) => ({ text: t })) }),
         j.asks.some((x) => !x.done) && btn('Send these questions', () => sendAsks(j), 'quiet wide', 'share')),
-      card('To do', checklist(j, 'todo', { id: 'todo', label: 'Something to do', ph: 'Something to do or bring', more: TODO.map((t) => ({ text: t })) })),
-      card('Notes', h('textarea', { 'aria-label': 'Notes', rows: 4, placeholder: 'Door code, which floor, what your lead said', value: j.notes, oninput: (e) => { j.notes = e.target.value; changed(); } })),
-      card('Photos', photoGrid(j.photos, 'Job'),
+      fold('To do', left ? `${left} left` : j.todo.length ? 'All done' : 'Things to do or bring', left > 0, checklist(j, 'todo', { id: 'todo', label: 'Something to do', ph: 'Something to do or bring', more: TODO.map((t) => ({ text: t })) })),
+      fold('Your hours here', mine > 0 ? `${hm(mine)} so far` : 'None yet', false, clockButton(j), h('a', { class: 'btn quiet wide', href: '#/hours' }, icon('clock'), 'All my hours')),
+      fold('Notes', j.notes.split('\n')[0].slice(0, 90) || 'Door code, which floor', false, h('textarea', { 'aria-label': 'Notes', rows: 4, placeholder: 'Door code, which floor, what your lead said', value: j.notes, oninput: (e) => { j.notes = e.target.value; changed(); } })),
+      card(photos ? `Photos (${photos})` : 'Photos', photoGrid(j.photos, 'Job'),
         live(() => { const all = [...j.photos, ...j.rooms.flatMap((r) => r.photos)]; return all.length > 1 && btn(`Share all ${all.length} photos`, () => handPhotos(all, j.name || 'job'), 'quiet wide', 'share'); }, 'div', 'stack')),
       h('div', { class: 'two' }, btn('Copy job', async () => { const c = await copyJob(j); nav.go(`#/job/${c.id}`); toast('Copied, without photos, tests, questions or dates'); }, 'quiet'),
         btn('Delete job', async () => {
-          if (await ask(`Delete ${j.name || 'this job'}?`, 'Its measurements, notes and photos will be erased from this phone. Your hours stay. This cannot be undone.', 'Delete job')) { await removeJob(j); nav.go('#/jobs'); toast('Job deleted'); }
+          if (await ask(`Delete ${j.name || 'this job'}?`, 'Its measurements, notes and photos will be erased from this phone. Your hours and your record stay. This cannot be undone.', 'Delete job')) { await removeJob(j); nav.go('#/jobs'); toast('Job deleted'); }
         }, 'bad')),
     ],
     action: [btn(j.rooms.length ? 'Go to measurements' : 'Start measuring', () => nav.go(`#/job/${j.id}/measure`), 'main', 'ruler')],
@@ -129,11 +175,10 @@ function addRoom(j, kind, areaId) {
 export function viewMeasure(j) {
   const roomRow = (r) => {
     const g = roomGeo(r);
-    return h('a', { class: 'tap', href: `#/job/${j.id}/measure/${r.id}` },
+    return stageRow(j, r, h('a', { class: 'tap', href: `#/job/${j.id}/measure/${r.id}` }, roomThumb(r, j.materials.find((m) => m.id === r.matId)?.kind),
       h('span', { class: 'grow' }, h('b', {}, roomLabel(r)),
-        h('span', { class: 'sub' }, g.area ? roomSize(r) : 'Needs measurements'),
-        (r.photos.length > 0 || g.issues.length > 0) && h('span', { class: 'tags' }, r.photos.length > 0 && h('span', { class: 'tag' }, `${r.photos.length} ${r.photos.length === 1 ? 'photo' : 'photos'}`), g.issues.length > 0 && h('span', { class: 'tag fail' }, 'Check numbers'))),
-      h('span', { class: 'big' }, n(g.sqft), h('small', {}, 'sq ft')));
+        h('span', { class: 'sub' }, g.area ? `${roomSize(r)}, ${n(g.sqft)} sq ft` : 'Needs measurements'),
+        (r.photos.length > 0 || g.issues.length > 0) && h('span', { class: 'tags' }, r.photos.length > 0 && h('span', { class: 'tag' }, `${r.photos.length} ${r.photos.length === 1 ? 'photo' : 'photos'}`), g.issues.length > 0 && h('span', { class: 'tag fail' }, 'Check numbers')))));
   };
   const groups = [...j.areas, { id: '', name: j.areas.length ? 'No area yet' : '' }];
   return {
@@ -145,7 +190,7 @@ export function viewMeasure(j) {
             if (await ask('Remove this area?', 'Its rooms stay on the job.', 'Remove area')) { j.areas = j.areas.filter((x) => x !== a); j.rooms.forEach((r) => { if (r.areaId === a.id) r.areaId = ''; }); redraw(); }
           }, 'del'))),
         btn('Add area', () => { j.areas.push({ id: uid(), name: '' }); redraw(); }, '', 'plus')),
-      !j.rooms.length && h('div', { class: 'empty' }, icon('ruler'), h('b', {}, 'No rooms yet'), 'Add a room and type its length and width in feet and inches.'),
+      !j.rooms.length && h('div', { class: 'empty' }, h('b', {}, 'No rooms yet'), 'Add a room and type its length and width in feet and inches.'),
       groups.map((a) => {
         const rooms = j.rooms.filter((r) => (j.areas.some((x) => x.id === r.areaId) ? r.areaId : '') === a.id);
         if (!rooms.length && !a.id) return null;
@@ -183,10 +228,11 @@ export function viewRoom(j, r) {
       card(null, nameBox, quick, j.areas.length > 0 && pickList(r, 'areaId', 'Area', [['', 'No area'], ...j.areas.map((a) => [a.id, a.name || 'Unnamed area'])])),
       stairs ? stairFields(r) : roomFields(r),
       live(() => roomGeo(r).issues.map((t) => msg('bad', t))),
+      card('How far along?', seg('', STAGES, r.stage || '', (v) => { const before = jobProgress(j); r.stage = v; if (j.status === 'scheduled' && v) j.status = 'progress'; redraw(); lastRoom(j, before); }, 'grid2')),
       card('More like this one', number(r, 'qty', stairs ? 'Flights exactly alike' : 'Rooms exactly alike', { whole: true, ph: '1', hint: stairs ? null : 'For hotel rooms, offices and classrooms. Counts everything on this page that many times.' }),
         live(() => { const g = roomGeo(r); return g.qty > 1 && g.area > 0 && note(`One is ${n(g.oneSqft)} sq ft. The totals count all ${g.qty}.${num(r.qty) > 500 ? ' 500 is the most it will count.' : ''}`); }),
         btn(stairs ? 'Copy these stairs' : 'Copy this room to change it', () => { const c = copyRoom(j, r); changed(); nav.go(`${back}/${c.id}`); toast(`Copied to ${c.name}`); }, 'quiet wide', 'copy')),
-      card('Photos', photoGrid(r.photos, r.name || 'Room'), note('Photos are for the record. The app never measures from them.')),
+      card('Photos', photoGrid(r.photos, r.name || 'Room'), note('Before, during and after. The app never measures from them.')),
       card('Notes', h('textarea', { 'aria-label': 'Room notes', value: r.notes || '', placeholder: 'Subfloor, height changes, doors to trim', oninput: (e) => { r.notes = e.target.value; changed(); } })),
       btn(stairs ? 'Delete stairs' : 'Delete room', drop, 'bad wide', 'trash'),
     ],

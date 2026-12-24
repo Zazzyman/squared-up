@@ -2,6 +2,7 @@
 
 import { KINDS } from './calc.js';
 import { mergeHours } from './hours.js';
+import { mergeSkills } from './record.js';
 
 const DB = 'squared-up', STORES = ['jobs', 'photos', 'matches', 'meta'];
 let dbp;
@@ -118,7 +119,7 @@ export function readBackup(text) {
 }
 
 // One transaction, so a restore either finishes completely or changes nothing.
-export function restore(b, replace, existing, hours) {
+export function restore(b, replace, existing, hours, skills) {
   return tx(STORES, 'readwrite', (jobs, photos, matches, meta) => {
     if (replace) [jobs, photos, matches, meta].forEach((s) => s.clear());
     const have = new Map(replace ? [] : existing.map((j) => [j.id, j]));
@@ -131,7 +132,11 @@ export function restore(b, replace, existing, hours) {
     b.photos.filter((p) => wanted.has(p.id)).forEach((p) => photos.put(p));
     b.matches.forEach((m) => matches.put(m));
     if (replace) b.meta.forEach((m) => meta.put(m));
-    else { const theirs = b.meta.find((m) => m.id === 'hours'); if (theirs) meta.put(mergeHours(hours, tidyHours(theirs))); }
+    else {
+      const theirs = (id) => b.meta.find((m) => m.id === id);
+      if (theirs('hours')) meta.put(mergeHours(hours, tidyHours(theirs('hours'))));
+      if (theirs('skills')) meta.put(mergeSkills(skills, theirs('skills')));
+    }
   });
 }
 

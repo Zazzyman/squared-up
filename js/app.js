@@ -1,19 +1,24 @@
 // Starts the app and moves between screens.
 
-import { S, countChange, forgetPhotoUrls, job, load, save, touch, whenSaveFails } from './state.js';
-import { btn, forgetUndo, h, icon, nav, resetLive, toast } from './ui.js';
+import { S, countChange, forgetPhotoUrls, job, load, save, today, touch, whenSaveFails } from './state.js';
+import { layDown } from './floors.js';
+import { dayFloor, opening, picturesReady, still, tour } from './scenes.js';
+import { btn, forgetFolds, forgetUndo, h, icon, nav, resetLive, toast } from './ui.js';
+import { viewToday } from './views-today.js';
+import { forgetRun } from './views-drills.js';
 import { viewJob, viewJobs, viewMeasure, viewRoom } from './views-jobs.js';
 import { viewMaterial, viewMaterials } from './views-materials.js';
 import { viewChecks } from './views-checks.js';
 import { viewOrder } from './views-send.js';
-import { hoursChanged, viewHours, viewShift, viewWeek } from './views-hours.js';
+import { hoursChanged, viewHours, viewRecord, viewShift, viewWeek } from './views-hours.js';
 import { viewLearn, viewLesson } from './views-learn.js';
-import { viewTool, viewTools } from './views-tools.js';
+import { checkTimers, viewTool, viewTools } from './views-tools.js';
 import { letSleep, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from './views-pickle.js';
 import { viewSettings, viewSources } from './views-settings.js';
 
 const top = document.getElementById('top'), view = document.getElementById('view'), dock = document.getElementById('dock');
-const MAIN = [['#/jobs', 'Jobs', 'jobs'], ['#/hours', 'Hours', 'clock'], ['#/learn', 'Learn', 'book'], ['#/tools', 'Tools', 'tools'], ['#/pickleball', 'Pickleball', 'ball']];
+const MAIN = [['#/today', 'Today', 'today'], ['#/jobs', 'Jobs', 'jobs'], ['#/learn', 'Learn', 'book'], ['#/tools', 'Tools', 'tools'], ['#/pickleball', 'Pickleball', 'ball']];
+const SECTION = { '#/today': 'today', '#/jobs': 'jobs', '#/learn': 'learn', '#/tools': 'tools', '#/pickleball': 'ball', '#/settings': 'set' };
 const TABS = [['', 'Details', 'jobs'], ['/measure', 'Measure', 'ruler'], ['/materials', 'Materials', 'layers'], ['/checks', 'Checks', 'check']];
 
 function pick() {
@@ -36,13 +41,13 @@ function pick() {
   }
   if (a === 'hours') {
     const e = S.hours.list.find((x) => x.id === id);
-    return { main: '#/hours', ...(id === 'week' && tab ? viewWeek(tab) : e ? viewShift(e) : viewHours()) };
+    return { main: '#/today', ...(id === 'week' && tab ? viewWeek(tab) : id === 'record' ? viewRecord() : e ? viewShift(e) : viewHours()) };
   }
-  if (a === 'learn') return { main: '#/learn', ...(id ? viewLesson(id) : viewLearn()) };
+  if (a === 'learn') return { main: '#/learn', ...(id ? viewLesson(id, tab) : viewLearn()) };
   if (a === 'tools') return { main: '#/tools', ...(id ? viewTool(id) : viewTools()) };
   if (a === 'pickleball') return { main: '#/pickleball', ...(id === 'new' ? viewPickleNew() : id === 'play' ? viewPicklePlay() : id === 'match' ? viewMatch(tab) : viewPickle()) };
   if (a === 'settings') return { main: '#/settings', ...(id === 'sources' ? viewSources() : viewSettings()), jump: id === 'backup' ? 'backup' : '' };
-  return { main: '#/jobs', ...viewJobs() };
+  return a === 'jobs' ? { main: '#/jobs', ...viewJobs() } : { main: '#/today', ...viewToday() };
 }
 
 function draw() {
@@ -52,14 +57,17 @@ function draw() {
   let v;
   try { v = pick(); } catch (e) {
     console.error(e);
-    v = { title: 'That screen did not open', main: '#/jobs', body: [h('p', {}, 'Your saved jobs are not affected. Go back to the list, or make a backup in Settings.')], action: [btn('Back to jobs', () => nav.go('#/jobs'), 'main')] };
+    v = { title: 'That screen did not open', main: '#/today', body: [h('p', {}, 'Your saved jobs are not affected. Go back to the list, or make a backup in Settings.')], action: [btn('Back to today', () => nav.go('#/today'), 'main')] };
   }
   if (!v) { location.replace('#/jobs'); return; }
   document.title = v.title === 'Squared Up' ? v.title : `${v.title} - Squared Up`;
+  document.body.dataset.sec = v.sec || (v.job ? 'jobs' : SECTION[v.main] || 'today');
+  top.className = v.job || v.back ? '' : 'main';
   top.replaceChildren(...[v.back && h('a', { class: 'icon back', href: v.back, 'aria-label': 'Back' }, icon('back')),
     h('h1', { tabindex: '-1' }, v.title, v.sub && h('small', {}, v.sub)),
     !v.job && !v.back && v.main !== '#/settings' && h('a', { class: 'icon', href: '#/settings', 'aria-label': 'Settings' }, icon('gear'))].filter(Boolean));
   view.replaceChildren(...v.body.flat(Infinity).filter(Boolean));
+  document.body.classList.toggle('staged', !!view.firstElementChild?.classList.contains('hero')); // the picture runs up behind the title
   const links = v.nonav ? null : h('nav', { id: 'nav', 'aria-label': v.job ? 'Job' : 'Main' },
     v.job ? [h('a', { href: '#/jobs' }, icon('back'), 'All jobs'), TABS.map(([p, t, i]) => h('a', { href: `#/job/${v.job.id}${p}`, 'aria-current': v.at === p ? 'page' : null }, icon(i), t))]
       : MAIN.map(([p, t, i]) => h('a', { href: p, 'aria-current': v.main === p ? 'page' : null }, icon(i), t)));
@@ -75,30 +83,58 @@ function go() {
   const sameJob = here.split('/')[2] === location.hash.split('/')[2];
   if (!sameJob) forgetPhotoUrls();
   forgetUndo();
+  if (!/^#\/learn\/(.+\/quiz|lay)$/.test(location.hash)) forgetRun();
+  if (!sameJob) forgetFolds();
   if (location.hash !== '#/pickleball/play') letSleep();
   document.querySelectorAll('dialog').forEach((d) => d.close());
   here = location.hash;
+  document.body.classList.add('fresh');
   const v = draw();
   if (!v) return;
-  const listPage = /^#\/(jobs|hours|learn|tools|pickleball)?$|\/(measure|materials)$/.test(here);
+  layDown(view);
+  const listPage = /^#\/(today|jobs|hours|learn|tools|pickleball)?$|\/(measure|materials)$/.test(here);
   if (v.jump) document.getElementById(v.jump)?.scrollIntoView();
   else scrollTo(0, listPage ? spots.get(here) || 0 : 0);
   top.querySelector('h1').focus({ preventScroll: true });
 }
 nav.go = (hash) => { if (location.hash === hash) go(); else location.hash = hash; };
-nav.render = () => { const y = scrollY; draw(); scrollTo(0, y); };
+nav.render = () => { const y = scrollY; document.body.classList.remove('fresh'); draw(); scrollTo(0, y); };
 
-new ResizeObserver(() => document.documentElement.style.setProperty('--dock', `${dock.offsetHeight}px`)).observe(dock);
+for (const [el, name] of [[dock, '--dock'], [top, '--bar']]) new ResizeObserver(() => document.documentElement.style.setProperty(name, `${el.offsetHeight}px`)).observe(el);
+const scrolled = () => document.body.classList.toggle('down', scrollY > 8);
+addEventListener('scroll', scrolled, { passive: true });
 whenSaveFails(() => toast('Not saved. The phone may be out of space.', 'Back up', () => nav.go('#/settings/backup'), true));
+
+const lift = () => document.getElementById('splash')?.classList.add('out');
+// A short film on the way in: the tour the first time, then the floor going down once a day.
+let playing = false;
+async function welcome() {
+  const st = S.settings, first = !st.toured, when = st.opening || 'day';
+  if (playing || !(first || (!still() && (when === 'always' || (when === 'day' && st.opened !== today()))))) return;
+  playing = true;
+  if (!(await picturesReady(4000)) && !first) { playing = false; return; }
+  Object.assign(st, { toured: true, opened: today() });
+  save('meta', st);
+  const film = first ? tour() : opening(dayFloor(today()));
+  lift();
+  await film;
+  playing = false;
+}
 
 try {
   await load();
+  await Promise.race([document.fonts?.load('20px Cut', '0'), new Promise((ok) => { setTimeout(ok, 900); })]).catch(() => {}); // the drawn tape needs the numbers ready
   addEventListener('hashchange', go);
+  picturesReady(0); // starts building them
   go();
+  welcome().finally(lift);
+  setInterval(checkTimers, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkTimers(); if (/^(#\/?(today)?)?$/.test(location.hash)) { nav.render(); if (!document.querySelector('dialog') && (S.settings.opening || 'day') === 'day') welcome(); } } });
   if (S.jobs.length) navigator.storage?.persist?.().catch(() => {});
   addEventListener('hashchange', () => { if (S.jobs.length === 1 || S.hours.list.length === 1) navigator.storage?.persist?.().catch(() => {}); });
 } catch (e) {
   console.error(e);
+  document.getElementById('splash')?.remove();
   view.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Saved jobs could not be opened'), 'If this is a private browsing tab, open the app in a normal one. Otherwise close the app and open it again.', btn('Try again', () => location.reload(), 'main')));
 }
 

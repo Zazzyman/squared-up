@@ -3,7 +3,7 @@
 import { roomGeo } from './calc.js';
 import { jobSheetPdf, moisturePdf } from './job-pdf.js';
 import { gotState, orderItems, orderText } from './order.js';
-import { btn, canShare, h, hand, icon, nav, note, redraw, safeName, sheet, tape, tick, toast } from './ui.js';
+import { btn, canShare, h, hand, nav, note, redraw, safeName, sheet, tape, tick, toast } from './ui.js';
 import { plural } from './words.js';
 
 async function shareText(body, close, what) {
@@ -33,7 +33,7 @@ export function viewOrder(j) {
   return {
     title: 'Material check', back: `#/job/${j.id}/materials`,
     body: [
-      !items.length ? h('div', { class: 'empty' }, icon('layers'), h('b', {}, 'Nothing to check yet'), 'Measure a room and pick its flooring first.')
+      !items.length ? h('div', { class: 'empty' }, h('b', {}, 'Nothing to check yet'), 'Measure a room and pick its flooring first.')
         : note('What the job needs by your numbers. Count what is on site and tick it off. If the count or the lot numbers are off, tell your lead before anyone opens a carton.'),
       h('div', { class: 'stack' }, items.map((i, k) => tick(states[k].ticked, i.name, [h('strong', {}, i.qty), i.detail && h('span', { class: 'sub' }, i.detail),
         states[k].was && h('span', { class: 'need' }, `You ticked ${states[k].was}. The numbers changed since.`)], () => flip(i, states[k])))),

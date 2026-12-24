@@ -436,3 +436,13 @@ export function levelerBags(sqft, depth, coverSqft, coverDepth) {
   const cuft = (sqft * depth) / 12, perBag = (coverSqft * coverDepth) / 12;
   return { cuft, perBag, bags: perBag ? up(cuft / perBag) : 0 };
 }
+
+/* ---------- adding and taking away on the tape ---------- */
+
+// list holds { op: '+' or '-', d: feet, inches and a fraction }. The first one always counts as plus.
+export const tapeSum = (list) => list.reduce((t, x, i) => t + (i && x.op === '-' ? -1 : 1) * inches(x.d), 0);
+// Equal spaces along a length, with a mark at the end of each one: 8 ft in 4 spaces is marked at 2, 4 and 6 ft.
+export function evenMarks(total, spaces) {
+  const n = Math.min(60, Math.floor(num(spaces)));
+  return total > EPS && n > 1 ? { each: total / n, marks: Array.from({ length: n - 1 }, (_, i) => (total * (i + 1)) / n) } : null;
+}

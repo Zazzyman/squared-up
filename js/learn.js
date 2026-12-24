@@ -66,6 +66,7 @@ export const STOPS = [
 export const GUIDES = [
   {
     id: 'prep', title: 'Getting the floor ready', about: 'Cleaning, patching and leveler', kinds: [],
+    facts: [['1/8 in', 'in 6 feet is how flat one carpet tile maker wants it'], ['7 qt', 'of water for a 55 pound bag of one common leveler'], ['10 min', 'is about how long it flows, so have the next batch ready'], ['3 h', 'at least for its primer to dry, and no more than 24']],
     mine: ['Move and stack material out of the way.', 'Scrape, then vacuum. Vacuum again right before glue goes down.', 'Measure the water and mix the leveler while your lead pours.'],
     parts: [
       ['Clean', ['Check for an old floor or black glue first. If there is one, stop and ask.', 'Vacuum with a HEPA filter. Skip sweeping compound, because what it leaves behind keeps glue from sticking.', 'Old glue has to be dealt with before new glue goes down.']],
@@ -78,6 +79,7 @@ export const GUIDES = [
   },
   {
     id: 'carpet-tile', title: 'Carpet tile', about: 'Arrows, chalk lines and glue that has to dry', kinds: ['carpetTile'], lay: true,
+    facts: [['24 h', 'in the room first, tile and glue both'], ['1/2 tile', 'is the smallest cut at a wall'], ['20 ft', 'is what ten 24 inch tiles should measure, give or take 1/4 inch'], ['75 lb', 'roller or heavier, both ways']],
     mine: ['Bring cartons in the day before and keep them flat.', 'Hold the end of the chalk line.', 'Hand over tiles with the arrows all the same way.', 'Roll the floor and pick up scraps.'],
     parts: [
       ['Before', ['The tile and glue sit in the room for 24 hours, with the heat or AC running.', 'Check that the style, color and lot numbers match on every carton. Finish one carton, then one pallet, before you open the next.']],
@@ -91,6 +93,7 @@ export const GUIDES = [
   },
   {
     id: 'vct', title: 'VCT', about: 'Glue you can touch, tight joints and a heavy roller', kinds: ['vct'], lay: true,
+    facts: [['65 °F', 'or warmer for 48 hours before, during and after'], ['6 in', 'is the smallest border piece'], ['100 lb', 'roller, both ways'], ['72 h', 'at least before carts roll across it']],
     mine: ['Match the pattern and lot numbers on every carton.', 'Open several cartons and mix them, so small color differences spread out.', 'Keep glue off the chalk lines.', 'Roll the floor.'],
     parts: [
       ['Before', ['The room, the tile and the glue stay at 65 °F or warmer for 48 hours before, during and after.']],
@@ -103,6 +106,7 @@ export const GUIDES = [
   },
   {
     id: 'lvt', title: 'Glue-down LVT and LVP', about: 'Mix cartons, press down, roll right away', kinds: ['lvt', 'lvp'], lay: true,
+    facts: [['24 h', 'in the room first, cartons closed and flat'], ['3', 'cartons to pull from at once, at least'], ['100 lb', 'roller, right away, both ways'], ['48 h', 'before any washing']],
     mine: ['Bring cartons in the day before, closed and lying flat.', 'Pull from at least three cartons at once.', 'Follow behind with the roller.'],
     parts: [
       ['Before', ['One maker wants 24 hours in the room at 65 to 85 °F, cartons closed and flat.', 'Never over old black glue.']],
@@ -114,6 +118,7 @@ export const GUIDES = [
   },
   {
     id: 'rolls', title: 'Carpet and sheet rolls', about: 'Carrying, cutting order and pile direction', kinds: ['carpet', 'sheet'],
+    facts: [['24 h', 'in the room first, at least'], ['3 in', 'extra on every cut, at least'], ['75 lb', 'roller or lighter on glued carpet'], ['30 days', 'with no water on glued carpet']],
     mine: ['Help carry. Rolls and cuts do not get folded or bent sharply.', 'Store rolls flat, with nothing heavy on top.', 'Mark each cut on the back: the room, the number and an arrow for the direction.', 'Roll the floor both ways.'],
     parts: [
       ['Before', ['It sits in the room at least 24 hours, at 65 to 95 °F.', 'Measure twice. A cut starts at least 3 inches longer than the measurement.']],
@@ -125,6 +130,7 @@ export const GUIDES = [
   },
   {
     id: 'cove', title: 'Cove base', about: 'Corners first, do not stretch it', kinds: [],
+    facts: [['24 h', 'for coils to lie flat'], ['1/4 in', 'below the top edge is as close as glue gets'], ['15 min', 'to set it once the glue is on'], ['48 h', 'left alone after']],
     mine: ['Unroll coils and let them lie flat for 24 hours.', 'Wipe the walls clean and dry.', 'Follow with the hand roller.'],
     parts: [
       ['Before', ['Keep the room and the base warm: 70 °F for one maker, 65 to 85 °F for another.', 'It will not stick to wallpaper, vinyl wall covering or grease.']],
@@ -143,8 +149,10 @@ export const guideFor = (kind) => GUIDES.find((g) => g.kinds.includes(kind));
 
 export const WORDS = [
   ['Acclimate', 'Let material sit in the room until it is the same temperature as the room.'],
+  ['Ashlar', 'Arrows all one way, with each column of tiles staggered from the next.'],
   ['Attic stock', 'Extra flooring left at the building for repairs.'],
   ['Border', 'The cut pieces along the walls.'],
+  ['Brick', 'Arrows all one way, with each row staggered from the next, like a brick wall.'],
   ['Broadloom', 'Carpet that comes on a wide roll, not in tiles.'],
   ['Chalk line', 'A string full of chalk. Pull it tight, snap it, and it leaves a straight line.'],
   ['Control joint', 'A groove cut in concrete so it cracks there and not somewhere else.'],
@@ -165,7 +173,7 @@ export const WORDS = [
   ['Lot number', 'The batch number printed on the carton.'],
   ['LVP and LVT', 'Luxury vinyl plank and luxury vinyl tile.'],
   ['Moisture test', 'Checks how much water is coming up through the concrete.'],
-  ['Monolithic', 'Carpet tile laid with every arrow the same way.'],
+  ['Monolithic', 'Carpet tile laid with every arrow the same way and the joints lined up.'],
   ['Nap', 'How long the fuzz on a paint roller is.'],
   ['Notched trowel', 'A trowel with teeth. The size of the teeth sets how much glue goes down.'],
   ['Open time', 'How long glue waits before the floor goes into it.'],
@@ -234,8 +242,9 @@ export const NEW_JERSEY = [
   ], [['OSHA, your rights', 'https://www.osha.gov/workers'], ['OSHA, who pays for safety gear', 'https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95'], ['OSHA, refusing dangerous work', 'https://www.osha.gov/workers/right-to-refuse'], ['OSHA, who covers New Jersey', 'https://www.osha.gov/stateplans/nj']]],
   ['Paid on a 1099?', [
     'A 1099 does not make you your own business. New Jersey treats you as an employee unless the company can prove otherwise.',
+    'A state rule that took effect October 1, 2026 spells out the test. The company has to prove all three parts: it does not control how you do the work, the work is outside its usual business or away from all its places of business, and you already run your own separate trade or business.',
     'That matters for overtime, sick time, and being covered if you get hurt.',
-  ], [['New Jersey Department of Labor, independent contractors', 'https://www.nj.gov/labor/myworkrights/worker-protections/independent_contractors/']]],
+  ], [['New Jersey Department of Labor, the new rule, May 2026', 'https://nj.gov/labor/lwdhome/press/2026/20260505_ABC.shtml'], ['New Jersey Department of Labor, independent contractors', 'https://www.nj.gov/labor/myworkrights/worker-protections/independent_contractors/']]],
 ];
 
 export const CALLS = [

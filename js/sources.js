@@ -34,6 +34,7 @@ export const SOURCES = [
   ['Layout tools', [
     ['Tile: center and balance the area where possible, and usually no cut smaller than half a tile.', 'Ceramic Tile Foundation, quoting ANSI A108.02 section 4.3. The standard itself was not read.', 'https://www.ceramictilefoundation.org/blog/tile-layout-centered-balanced-no-small-cuts'],
     ['Plank: no single rule for the smallest row at a wall. Makers differ.', 'Check the instructions in the box.'],
+    ['Carpet tile patterns, the 6-8-10 check for the first two lines, and half a tile as the smallest cut at a wall.', 'Interface installation instructions', 'https://www.interface.com/content/dam/interfaceinc/interface/technical/ams/installation-instructions/InstallationInstructions_GlasBac_2021.pdf'],
     ['Is it square: the 3-4-5 check, which is plain geometry. Leveler: area times depth, using the coverage on your bag.', 'Math. No product number is built in.'],
   ]],
   ['Concrete moisture', [

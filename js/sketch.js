@@ -1,7 +1,8 @@
 // To-scale sketches drawn from the typed numbers: the room, its seams, and the cuts on the roll.
 
 import { ftIn, inches } from './calc.js';
-import { s } from './ui.js';
+import { swatch } from './scenes.js';
+import { h, s } from './ui.js';
 
 const pts = (p) => p.map((q) => q.join(',')).join(' ');
 
@@ -49,6 +50,22 @@ export function roomSketch(r, cuts) {
     g.cut.map((p) => s('polygon', { class: 'cut', points: pts(p) })), lines,
     label((L - nl) / 2, -f * 0.5, ftIn(L - nl)),
     label(L + f * 0.55, (W + nw) / 2, ftIn(W - nw), { transform: `rotate(90 ${L + f * 0.55} ${(W + nw) / 2})` }));
+}
+
+// A bit of the real floor cut to the shape of the room, small enough for a list.
+const BOX = 58;
+export function roomThumb(r, kind) {
+  const g = r.kind === 'stairs' ? null : roomShape(r);
+  if (!g && r.kind !== 'stairs') return s('svg', { class: 'art', viewBox: `0 0 ${BOX} ${BOX}`, 'aria-hidden': 'true' }, s('rect', { x: 7, y: 7, width: 44, height: 44, rx: 6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-dasharray': '5 4', opacity: 0.45 }));
+  let d = 'M5 53V41H17V29H29V17H41V5H53V53z';
+  if (g) {
+    const w = g.maxX - g.minX, k = (BOX - 4) / Math.max(w, g.maxY), x0 = (BOX - w * k) / 2 - g.minX * k, y0 = (BOX - g.maxY * k) / 2;
+    const ring = (p) => `M${p.map(([x, y]) => `${(x0 + x * k).toFixed(1)} ${(y0 + y * k).toFixed(1)}`).join('L')}z`;
+    d = [g.outline, ...g.add.map(([x, y, a, b]) => [[x, y], [x + a, y], [x + a, y + b], [x, y + b]]), ...g.cut].map(ring).join('');
+  }
+  const art = swatch(kind || 'slab');
+  art.style.clipPath = `path(evenodd, "${d}")`;
+  return h('span', { class: 'art thumb', 'aria-hidden': 'true' }, art);
 }
 
 export function shelfSketch(shelf, R, longest) {

@@ -1,11 +1,12 @@
 // Materials: what the job takes, worked out from the measured rooms.
 
 import { KINDS, KIND_ORDER, PATTERNS, cutGroups, dim, ftIn, inches, isBlank, jobTotals, materialResult, patternWaste, roomGeo, roomQty, runDir, trimResult, trimRooms } from './calc.js';
+import { swatch } from './scenes.js';
 import { guideFor } from './learn.js';
 import { roomSketch, shelfSketch } from './sketch.js';
 import { newMaterial, reuse, usedBefore } from './state.js';
 import { uid } from './store.js';
-import { ask, btn, card, changed, dims, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, pickList, redraw, rows, seg, sheet, tape, text, toggle } from './ui.js';
+import { ask, btn, card, changed, dims, dropBtn, field, h, icon, live, msg, n, nav, note, numInput, number, pickList, redraw, rows, seg, sheet, tape, text, tile, toggle } from './ui.js';
 import { jobTape } from './views-jobs.js';
 import { sendSheet } from './views-send.js';
 import { materialName, plural, roomLabel } from './words.js';
@@ -23,11 +24,11 @@ export function viewMaterials(j) {
   return {
     title: 'Materials',
     body: [
-      !j.materials.length && h('div', { class: 'empty' }, icon('layers'), h('b', {}, 'No flooring picked yet'), 'Add a material, then tap the rooms it covers.'),
+      !j.materials.length && h('div', { class: 'empty' }, h('b', {}, 'No flooring picked yet'), 'Add a material, then tap the rooms it covers.'),
       j.materials.length > 0 && loose.length > 0 && msg('warn', `No flooring picked for: ${loose.map((r) => r.name || (r.kind === 'stairs' ? 'Stairs' : 'Room')).join(', ')}.`),
       h('div', { class: 'stack' }, j.materials.map((m) => {
         const r = materialResult(m, j);
-        return h('a', { class: 'tap', href: `#/job/${j.id}/materials/${m.id}` }, h('span', { class: 'grow' }, h('b', {}, materialName(m)), h('span', { class: 'sub' }, headline(m, r))),
+        return h('a', { class: 'tap', href: `#/job/${j.id}/materials/${m.id}` }, swatch(m.kind, 2, 2), h('span', { class: 'grow' }, h('b', {}, materialName(m)), h('span', { class: 'sub' }, headline(m, r))),
           h('span', { class: 'big' }, r.kind.roll ? n(r.plan.orderSqyd) : n(r.orderSqft), h('small', {}, r.kind.roll ? 'sq yd needed' : 'sq ft needed')));
       })),
       j.trims.map((t) => trimCard(j, t)),
@@ -51,8 +52,8 @@ function pickMaterial(j) {
   };
   const before = usedBefore(j);
   sheet('What are you laying?', (close) => [
-    h('div', { class: 'seg grid2' }, KIND_ORDER.map((k) => h('button', { type: 'button', onclick: () => add(newMaterial(k, KINDS[k]), close) }, KINDS[k].name))),
-    before.length > 0 && [h('h2', { class: 'sect' }, 'Used on other jobs'), h('div', { class: 'stack' }, before.map((m) => h('button', { type: 'button', class: 'tap', onclick: () => add(reuse(m), close) },
+    h('div', { class: 'tiles' }, KIND_ORDER.map((k) => tile(() => add(newMaterial(k, KINDS[k]), close), swatch(k, 5, 2.4), KINDS[k].name))),
+    before.length > 0 && [h('h2', { class: 'sect' }, 'Used on other jobs'), h('div', { class: 'stack' }, before.map((m) => h('button', { type: 'button', class: 'tap', onclick: () => add(reuse(m), close) }, swatch(m.kind, 2, 2),
       h('span', { class: 'grow' }, h('b', {}, materialName(m)), h('span', { class: 'sub' }, KINDS[m.kind].roll ? `${ftIn(inches(m.rollWid))} roll` : m.box ? `${m.box} sq ft per box` : 'No box size')), icon('plus')))), note('Brings its box size, waste, pad and adhesive along. Check them against the new label.')]]);
 }
 
@@ -104,6 +105,7 @@ export function viewMaterial(j, m) {
   return {
     title: kind.name, back,
     body: [
+      h('div', { class: 'strip' }, swatch(m.kind, 9, 2)),
       card('Rooms it covers', j.rooms.length ? h('div', { class: 'chips' }, j.rooms.map(roomChip)) : note('Add rooms on the Measure tab first.')),
       card('What it takes', live(() => orderRows(m, materialResult(m, j)))),
       card(null, text(m, 'name', 'Style or color', { ph: 'From the label', caps: 'words' }), text(m, 'lot', 'Lot number', { ph: 'From the label', hint: 'Every carton or roll in one area should match.' }), kind.roll ? rollFields(m) : boxFields(m)),

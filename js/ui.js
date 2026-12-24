@@ -30,14 +30,16 @@ const ICONS = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', share: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', undo: 'M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4',
   pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4', phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2',
   check: 'M5 13l4 4L19 7', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chat: 'M4 5h16v11H10l-5 4v-4H4z', swap: 'M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4',
+  today: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.500 13v7M13 16.500h7', timer: 'M9 2h6M12 2v3M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l2 2', math: 'M4 7h7M7.500 3.500v7M14 7h6M4 17l5-0M14 15h6M14 19h6', turn: 'M19 12a7 7 0 1 1-2-5M17 2v5h-5', star: 'M12 3l2.800 6 6.200.8-4.600 4.300 1.300 6.400L12 17.300 6.300 20.500l1.300-6.400L3 9.800 9.200 9z',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.500 2', book: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2v14', stop: 'M8.500 3h7L21 8.500v7L15.500 21h-7L3 15.500v-7zM12 8v5M12 16h.01', bag: 'M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2',
 };
 export const icon = (n) => s('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ICONS[n] }));
 
 /* ---------- keeping the screen in step with the numbers ---------- */
 
-let lives = [], onChange = () => {};
-export const resetLive = (fn) => { lives = []; onChange = fn || (() => {}); };
+let lives = [], beats = [], onChange = () => {};
+export const resetLive = (fn) => { lives = []; beats.forEach(clearInterval); beats = []; onChange = fn || (() => {}); };
+export const every = (ms, fn) => { beats.push(setInterval(fn, ms)); }; // stops by itself when the screen changes
 export function live(make, tag = 'div', cls = '') {
   const box = h(tag, { class: cls });
   const draw = () => box.replaceChildren(...[make()].flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false && x !== ''));
@@ -74,8 +76,9 @@ export function numInput(o, k, x = {}) {
 }
 export const number = (o, k, label, x = {}) => field(label, numInput(o, k, x), x.hint);
 
+const FR16 = [[0, '+ 0'], ...Array.from({ length: 15 }, (_, i) => { let a = i + 1, b = 16; while (a % 2 === 0) { a /= 2; b /= 2; } return [(i + 1) / 16, `${a}/${b}`]; })];
 const FR = [[0, '+ 0'], [0.125, '⅛'], [0.25, '¼'], [0.375, '⅜'], [0.5, '½'], [0.625, '⅝'], [0.75, '¾'], [0.875, '⅞']];
-export function dims(o, k, label, hint) {
+export function dims(o, k, label, hint, fine) {
   o[k] ||= { ft: '', in: '', fr: 0 };
   const d = o[k];
   return h('div', { class: 'f', role: 'group', 'aria-label': label },
@@ -84,7 +87,7 @@ export function dims(o, k, label, hint) {
       numInput(d, 'ft', { unit: 'ft', whole: true, label: `${label}, feet` }),
       numInput(d, 'in', { unit: 'in', label: `${label}, inches` }),
       h('select', { 'aria-label': `${label}, fraction of an inch`, onchange: (e) => { d.fr = Number(e.target.value); changed(); } },
-        FR.map(([v, t]) => h('option', { value: v, selected: v === (d.fr || 0) }, t)))),
+        (fine ? FR16 : FR).map(([v, t]) => h('option', { value: v, selected: v === (d.fr || 0) }, t)))),
     hint && h('span', { class: 'note' }, hint));
 }
 export function seg(label, options, value, pick, cls = '') {
@@ -102,6 +105,15 @@ export const picker = (o, k, label, type, x = {}) => field(label, h('input', { t
 export const btn = (label, onclick, cls = '', ic) => h('button', { type: 'button', class: `btn ${cls}`, onclick }, ic && icon(ic), label);
 export const iconBtn = (ic, label, onclick, cls = '') => h('button', { type: 'button', class: `icon ${cls}`, 'aria-label': label, onclick }, icon(ic));
 export const card = (title, ...kids) => h('section', { class: 'card' }, title && h('h2', {}, title), ...kids);
+// A card that opens and closes, so a long page starts out short.
+const folds = new Map(); // which ones he opened, so a redraw does not close them
+export const forgetFolds = () => folds.clear();
+export const fold = (title, about, open, ...kids) => h('details', { class: 'card', open: folds.get(title) ?? open, ontoggle: (e) => folds.set(title, e.target.open) }, h('summary', {}, h('span', {}, h('h2', {}, title), about && h('small', {}, about)), icon('next')), h('div', { class: 'in' }, ...kids));
+export const hero = (big, small, art, cls = '') => h('section', { class: `hero ${art ? 'view' : ''}` }, (big || small) && h('div', { class: 'say' }, big && h('b', { class: cls || (String(big).length > 16 ? 'mid' : '') }, big), small && [].concat(small).filter(Boolean).map((t) => h('span', {}, t))), art);
+// A sample-board tile: a bit of the floor with its label under it.
+export const tile = (href, art, title, about, cls = '', mark) => h(typeof href === 'string' ? 'a' : 'button', { class: `tile ${cls}`, ...(typeof href === 'string' ? { href } : { type: 'button', onclick: href }) }, art, h('div', { class: 'label' }, h('b', {}, title), about && h('span', {}, about)), mark && h('span', { class: 'in-mark' }, icon('check'), h('span', { class: 'sr' }, 'Done')));
+// A thin bar that fills from the left. share runs 0 to 1.
+export const fill = (share, cls = '') => { const i = h('i'); i.style.width = `${Math.min(1, Math.max(0, share)) * 100}%`; return h('span', { class: `fill ${cls}`, 'aria-hidden': 'true' }, i); };
 export const msg = (kind, ...t) => h('p', { class: `msg ${kind}` }, ...t);
 export const note = (...t) => h('p', { class: 'note' }, ...t);
 export const rows = (list) => h('dl', { class: 'res' }, list.filter(Boolean).map(([a, b, key]) => h('div', { class: key ? 'key' : '' }, h('dt', {}, a), h('dd', {}, b))));
@@ -141,23 +153,25 @@ export function forgetUndo() { if (undoShown) document.getElementById('toast')?.
 /* ---------- sheets and messages ---------- */
 
 export function sheet(title, make) {
-  const box = h('dialog', { 'aria-label': title });
+  const box = h('dialog', { tabindex: '-1', 'aria-label': title });
   const close = () => { box.close(); box.remove(); };
   box.append(h('div', { class: 'in' }, h('h2', {}, title), ...[make(close)].flat(Infinity).filter(Boolean), btn('Close', close, 'quiet wide')));
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
   box.addEventListener('close', () => box.remove());
   document.body.append(box);
   box.showModal();
+  box.focus(); // not its first button, which would light up as if it were picked
   return close;
 }
 export function ask(title, body, yes, danger = true) {
   return new Promise((ok) => {
     const done = (answer) => { box.close(); box.remove(); ok(answer); }; // act on the tap, not on the later close event
-    const box = h('dialog', { 'aria-label': title }, h('div', { class: 'in' }, h('h2', {}, title), h('p', {}, body),
+    const box = h('dialog', { tabindex: '-1', 'aria-label': title }, h('div', { class: 'in' }, h('h2', {}, title), h('p', {}, body),
       btn(yes, () => done(true), `wide ${danger ? 'bad' : 'main'}`), btn('Cancel', () => done(false), 'quiet wide')));
     box.addEventListener('close', () => { box.remove(); ok(false); }); // the back gesture or Esc key
     document.body.append(box);
     box.showModal();
+    box.focus();
   });
 }
 let toastTimer;

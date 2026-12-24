@@ -3,25 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Squared Up</title>
-<meta name="description" content="A pocket helper for commercial flooring crews: measure, check materials, log hours and learn the work. Works offline.">
+<meta name="description" content="A pocket helper for commercial flooring crews: today's job, hours, measuring, materials, lessons and practice. Works offline.">
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#e6ebee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d151b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0a0c0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Squared Up">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/cut.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header id="top"><h1>Squared Up</h1></header>
+<header id="top" class="main"><h1>Squared Up</h1></header>
 <main id="view"><noscript>Squared Up needs JavaScript turned on.</noscript><div class="empty late"><b>Still opening</b>If nothing happens, check your signal and try again. Saved jobs are not affected.<a class="btn main" href="./">Try again</a></div></main>
 <div id="dock"></div>
+<div id="splash" aria-hidden="true"><span class="logo">Squared Up</span></div>
 </body>
 </html>

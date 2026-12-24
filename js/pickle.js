@@ -91,3 +91,20 @@ export function play(cfg, events) {
     right: [onRight(g, 0), onRight(g, 1)], // which player stands on the right for each team
   };
 }
+
+// Wins and losses by name, from finished matches only. Names count as the same whatever their capitals.
+export function standings(matches) {
+  const all = new Map();
+  for (const m of matches) {
+    const { winner } = play(m.cfg, m.events);
+    if (winner === null) continue;
+    m.cfg.names.forEach((pair, t) => (m.cfg.mode === 'singles' ? pair.slice(0, 1) : pair).forEach((raw) => {
+      const name = String(raw || '').trim(), k = name.toLowerCase();
+      if (!name) return;
+      const p = all.get(k) || { name, won: 0, lost: 0 };
+      if (t === winner) p.won++; else p.lost++;
+      all.set(k, p);
+    }));
+  }
+  return [...all.values()].sort((a, b) => b.won / (b.won + b.lost) - a.won / (a.won + a.lost) || b.won - a.won || a.name.localeCompare(b.name));
+}

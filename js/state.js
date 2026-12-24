@@ -2,6 +2,7 @@
 
 import { all, del, get, put, shrink, tidyHours, tidyJob, uid } from './store.js';
 import { CUT_EXTRA } from './calc.js';
+import { addUp, floorsDown } from './record.js';
 
 const fresh = () => ({
   settings: { id: 'settings', weekStart: 0 },
@@ -9,6 +10,9 @@ const fresh = () => ({
   kit: { id: 'kit', list: null }, // what goes in his bag
   live: { id: 'live', cfg: null, events: [] },
   tools: { id: 'tools' }, // what was last typed on the Tools screens
+  skills: { id: 'skills', quiz: {} }, // lessons passed
+  record: { id: 'record', kept: {} }, // floors from jobs he deleted
+  timers: { id: 'timers', list: [] },
   backup: { id: 'backup', at: 0, changes: 0 },
 });
 export const S = { jobs: [], matches: [], ...fresh() };
@@ -24,6 +28,8 @@ export async function load() {
   Object.assign(S, start);
   for (const m of meta) if (Object.hasOwn(start, m.id)) S[m.id] = { ...S[m.id], ...m };
   S.hours = tidyHours(S.hours);
+  if (!S.skills.quiz || typeof S.skills.quiz !== 'object') S.skills.quiz = {};
+  S.timers.list = Array.isArray(S.timers.list) ? S.timers.list.filter((t) => t?.id && Number.isFinite(t.end)) : [];
 }
 
 const waiting = new Map();
@@ -90,7 +96,7 @@ export function usedBefore(j, limit = 6) {
 export const reuse = (m) => ({ ...structuredClone(m), id: uid(), trans: [] });
 
 export function copyRoom(j, r) {
-  const c = { ...structuredClone(r), id: uid(), photos: [] };
+  const c = { ...structuredClone(r), id: uid(), photos: [], stage: '' };
   const [, base, no] = (r.name || (r.kind === 'stairs' ? 'Stairs' : 'Room')).match(/^(.*?)(?: (\d+))?$/s);
   const used = new Set(j.rooms.map((x) => x.name));
   let i = no ? Number(no) + 1 : 2; // Room 101 is followed by Room 102
@@ -104,6 +110,8 @@ export function copyRoom(j, r) {
 export async function removeJob(j) {
   S.jobs = S.jobs.filter((x) => x !== j);
   waiting.delete(`jobs/${j.id}`);
+  const down = floorsDown(j);
+  if (Object.keys(down).length) { S.record.kept = addUp(S.record.kept, down); save('meta', S.record); }
   await del('jobs', j.id);
   for (const e of S.hours.list) if (e.jobId === j.id) { e.site = j.name || e.site; save('meta', S.hours); } // the hours worked there stay
   for (const id of [...j.photos, ...j.rooms.flatMap((r) => r.photos)]) await del('photos', id);
@@ -116,7 +124,7 @@ export async function copyJob(j) {
   Object.assign(c, { id: uid(), name: `${j.name || 'Job'} (copy)`, status: 'scheduled', date: '', dateEnd: '', created: Date.now(), photos: [], moisture: [], asks: [], got: {}, safe: { old: '', ok: false, who: '' } });
   c.extras.tearOn = false;
   for (const x of [...c.todo, ...c.extras.prep]) x.done = false;
-  c.rooms.forEach((r) => { r.photos = []; });
+  c.rooms.forEach((r) => { r.photos = []; r.stage = ''; });
   S.jobs.push(c);
   touch(c);
   return c;

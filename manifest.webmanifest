@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Squared Up",
   "short_name": "Squared Up",
-  "description": "Measure, check materials, log hours and learn the work on commercial flooring jobs.",
+  "description": "Today's job, hours, measuring, materials and lessons for commercial flooring crews.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e6ebee",
-  "theme_color": "#e6ebee",
+  "background_color": "#0a0c0f",
+  "theme_color": "#0a0c0f",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

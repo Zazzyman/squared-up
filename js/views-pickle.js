@@ -1,9 +1,10 @@
 // Pickleball: set up a match, keep score, look back.
 
-import { newConfig, play } from './pickle.js';
+import { courtScene, matchWon } from './scenes.js';
+import { newConfig, play, standings } from './pickle.js';
 import { S, countChange, flush, save } from './state.js';
 import { del, uid } from './store.js';
-import { ask, btn, card, h, icon, live, nav, note, refresh, seg, toast } from './ui.js';
+import { ask, btn, card, h, hero, icon, live, nav, note, refresh, seg, toast } from './ui.js';
 
 const teamName = (cfg, t) => {
   const p = cfg.names[t].map((x) => x.trim()).filter(Boolean).slice(0, cfg.mode === 'singles' ? 1 : 2);
@@ -18,12 +19,14 @@ let draft;
 export function viewPickle() {
   const done = S.matches.slice().sort((a, b) => b.date - a.date);
   const { cfg, events } = S.live;
-  const st = cfg && play(cfg, events);
+  const st = cfg && play(cfg, events), table = standings(S.matches);
   return {
     title: 'Pickleball',
     body: [
+      hero(cfg ? st.score.join('-') : done.length ? `${done.length} played` : 'Game on', cfg ? `${teamName(cfg, 0)} against ${teamName(cfg, 1)}, still going` : 'Tap who won each rally. The app keeps the score, the server and the sides straight.', courtScene(), cfg ? 'figure' : ''),
       cfg && h('a', { class: 'tap', href: '#/pickleball/play' }, icon('ball'), h('span', { class: 'grow' }, h('b', {}, 'Match in progress'), h('span', { class: 'sub' }, `${teamName(cfg, 0)} against ${teamName(cfg, 1)}`)), h('span', { class: 'big' }, st.score.join('-'), h('small', {}, `game ${st.game}`))),
-      !done.length && !cfg && h('div', { class: 'empty' }, icon('ball'), h('b', {}, 'No matches yet'), 'Start one and the app keeps the score, the server and the sides straight.'),
+      !done.length && !cfg && h('div', { class: 'empty' }, h('b', {}, 'No matches yet'), 'Finished matches land here, with wins and losses for every name.'),
+      table.length > 1 && [h('h2', { class: 'sect' }, 'Standings'), card(null, h('table', { class: 'stand' }, h('tr', {}, h('th', {}, 'Player'), h('th', {}, 'Won'), h('th', {}, 'Lost')), table.slice(0, 12).map((p) => h('tr', {}, h('td', {}, p.name), h('td', {}, String(p.won)), h('td', {}, String(p.lost))))))],
       done.length > 0 && h('h2', { class: 'sect' }, 'Match history', h('small', {}, `${done.length} played`)),
       h('div', { class: 'stack' }, done.map((m) => { const r = play(m.cfg, m.events); return h('a', { class: 'tap', href: `#/pickleball/match/${m.id}` },
         h('span', { class: 'grow' }, h('b', {}, r.winner === null ? `${teamName(m.cfg, 0)} against ${teamName(m.cfg, 1)}` : `${teamName(m.cfg, r.winner)} beat ${teamName(m.cfg, 1 - r.winner)}`), h('span', { class: 'sub' }, `${when(m.date)}. ${describe(m.cfg)}`)),
@@ -62,7 +65,7 @@ export function viewPickleNew() {
 }
 
 let wake;
-async function stayAwake() {
+export async function stayAwake() {
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed right now, so the screen dims as usual */ }
 }
 export function letSleep() { wake?.release().catch(() => {}); wake = undefined; }
@@ -93,18 +96,19 @@ export function viewPicklePlay() {
     Object.assign(L, { cfg: null, events: [] });
     save('meta', L);
     flush();
+    if (keep && st.winner !== null) await matchWon(teamName(cfg, st.winner), score(st.games));
     nav.go('#/pickleball');
     if (keep) toast('Match saved');
   };
   return {
     title: cfg.bestOf > 1 ? `Game ${st.game}` : 'Match', sub: cfg.bestOf > 1 ? `Games won: ${st.wins.join('-')}` : '', back: '#/pickleball', nonav: true,
     body: [
-      h('p', { class: 'notice', role: 'status' }, over ? `${teamName(cfg, st.winner)} won` : st.notice || (dbl && cfg.scoring === 'sideout' ? 'Call it: zero, zero, two' : 'Call it: zero, zero')),
-      h('div', { class: 'call', 'aria-label': over ? 'Final score' : 'Score to call' }, over ? score(st.games) : st.call.join('-')),
+      h('section', { class: 'hero' }, h('p', { class: 'notice', role: 'status' }, over ? `${teamName(cfg, st.winner)} won` : st.notice || (dbl && cfg.scoring === 'sideout' ? 'Call it: zero, zero, two' : 'Call it: zero, zero')),
+      h('div', { class: 'call', 'aria-label': over ? 'Final score' : 'Score to call' }, over ? h('span', { class: st.games.length > 1 ? 'many' : '' }, score(st.games)) : st.call.join('-'))),
       !over && h('div', { class: 'court' }, end(1 - near, true), h('div', { class: 'net' }), end(near, false)),
       st.canSwap && dbl && h('div', { class: 'two' }, [0, 1].map((t) => btn(`Swap ${teamName(cfg, t)}`, () => add({ k: 's', t }), 'quiet', 'swap'))),
       st.games.length > 0 && !over && note(`Finished games: ${score(st.games)}`),
-      note(`Blue: ${teamName(cfg, 0)}. ${describe(cfg)}.`),
+      note(`Blue is ${teamName(cfg, 0)}. ${over ? '' : 'The lime box is serving. '}${describe(cfg)}.`),
       over ? btn('Throw away', () => finish(false), 'quiet wide') : btn('End match early', async () => { if (st.score.some(Boolean) || st.games.length) { if (await ask('End the match now?', 'It is saved to your history with the score as it stands.', 'End and save', false)) finish(true); } else finish(false); }, 'quiet wide'),
     ],
     action: over ? [btn('Undo', undo, 'quiet', 'undo'), btn('Save match', () => finish(true), 'main', 'check')]
