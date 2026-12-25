@@ -9,6 +9,7 @@ const fresh = () => ({
   hours: { id: 'hours', list: [], ok: {} },
   kit: { id: 'kit', list: null }, // what goes in his bag
   live: { id: 'live', cfg: null, events: [] },
+  night: { id: 'night', names: [], courts: 1, rounds: [] }, // the pickleball round robin
   tools: { id: 'tools' }, // what was last typed on the Tools screens
   skills: { id: 'skills', quiz: {} }, // lessons passed
   record: { id: 'record', kept: {} }, // floors from jobs he deleted
@@ -31,6 +32,7 @@ export async function load() {
   S.hours = tidyHours(S.hours);
   if (!S.skills.quiz || typeof S.skills.quiz !== 'object') S.skills.quiz = {};
   S.site = tidySite(S.site);
+  if (!Array.isArray(S.night.names) || !Array.isArray(S.night.rounds)) S.night = fresh().night;
   S.timers.list = Array.isArray(S.timers.list) ? S.timers.list.filter((t) => t?.id && Number.isFinite(t.end)) : [];
 }
 

@@ -5,7 +5,7 @@ import { litTiles, patternPicture, roomScene } from './scenes.js';
 import { quizFor } from './quiz.js';
 import { toolPicture } from './gear.js';
 import { toolName } from './learn.js';
-import { keepScore, passMark, passed } from './record.js';
+import { LESSONS, keepScore, passMark, passed } from './record.js';
 import { S, countChange, save } from './state.js';
 import { LEVELS, markName, markSize, tapeQuestion } from './tape.js';
 import { btn, card, foldAs, h, hero, icon, msg, nav, note, s, seg, stack } from './ui.js';
@@ -26,16 +26,16 @@ let run = null;
 export const forgetRun = () => { run = null; game = null; };
 
 // won plays the moment a lesson's tile goes down for the first time.
-const score = (id, right, of, won) => { const had = passed(S.skills, id); keepScore(S.skills, id, right, of, Date.now()); keep(); return !had && passed(S.skills, id) ? () => won(id) : null; };
+const score = (id, right, of, won) => { const had = passed(S.skills, id); keepScore(S.skills, id, right, of, Date.now()); keep(); return !had && passed(S.skills, id) && LESSONS.includes(id) ? () => won(id) : null; };
 
 export function viewQuiz(id, title, floor, won) {
   if (run?.id !== id) run = { id, list: quizFor(id), at: 0, picked: null, marks: [] };
   const again = () => { run = null; nav.render(); scrollTo(0, 0); }, of = run.list.length, right = run.marks.filter(Boolean).length;
   if (run.at >= of) {
-    const got = right >= passMark(of);
+    const got = right >= passMark(of), tile = LESSONS.includes(id);
     return {
       title, back: `#/learn/${id}`, nonav: true,
-      body: [hero(`${right} of ${of}`, got ? 'That tile is down. It is on your Learn floor.' : `${passMark(of)} right puts the tile down. Read it over and go again.`, roomScene(floor, right / of)),
+      body: [hero(`${right} of ${of}`, !tile ? (got ? 'Good. Now try one on your crew.' : 'Read it over and go again.') : got ? 'That tile is down. It is on your Learn floor.' : `${passMark(of)} right puts the tile down. Read it over and go again.`, roomScene(floor, right / of)),
         card(null, h('div', { class: 'stack tally' }, run.list.map((q, i) => h('div', { class: 'row' }, h('span', { class: `tag ${run.marks[i] ? 'pass' : 'fail'}` }, run.marks[i] ? 'Right' : 'Missed'), h('span', { class: 'grow' }, q.ask))))),
         got ? btn('Go again', again, 'quiet wide', 'undo') : btn('Read it over', () => nav.go(`#/learn/${id}`), 'quiet wide', 'book')],
       action: [got ? btn('Back to Learn', () => nav.go('#/learn'), 'main', 'check') : btn('Try again', again, 'main', 'undo')],

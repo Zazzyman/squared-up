@@ -2,6 +2,7 @@
 
 import { coveScene, learnFloor, lessonDown, roomScene, swatch } from './scenes.js';
 import { toolPicture } from './gear.js';
+import { SPANISH } from './spanish.js';
 import { CALLS, CHECKED, GEAR, GEAR_FROM, GUIDES, NEW_JERSEY, STOPS, TOOLS, WORDS } from './learn.js';
 import { LESSONS, passed } from './record.js';
 import { S, touch } from './state.js';
@@ -14,9 +15,9 @@ const from = (list) => foldAs('src', 'Where this comes from', null, false, h('ul
 // What each lesson looks like on the Learn floor.
 const LOOK = {
   'old-floor': 'vct', dust: 'tile', gym: 'sheet', lifting: 'hardwood', gear: 'laminate', prep: 'prep', 'carpet-tile': 'carpetTile', vct: 'vct', lvt: 'lvt', rolls: 'carpet', cove: 'tile',
-  patterns: 'carpetTile', lay: 'laminate', tape: 'lvp', words: 'sheet', 'new-jersey': 'hardwood',
+  patterns: 'carpetTile', lay: 'laminate', tape: 'lvp', words: 'sheet', 'new-jersey': 'hardwood', spanish: 'tile',
 };
-const NAMES = { gear: 'Know the tools', patterns: 'Carpet tile patterns', lay: 'Lay the floor', tape: 'Read a tape', words: 'Words you will hear', 'new-jersey': 'Your pay and your rights' };
+const NAMES = { gear: 'Know the tools', patterns: 'Carpet tile patterns', lay: 'Lay the floor', tape: 'Read a tape', words: 'Words you will hear', 'new-jersey': 'Your pay and your rights', spanish: 'Spanish for the job' };
 const nameOf = (id) => NAMES[id] || [...STOPS, ...GUIDES].find((x) => x.id === id).title;
 const isIn = (id) => passed(S.skills, id);
 const floorNow = () => LESSONS.map((id) => [LOOK[id], isIn(id)]);
@@ -39,7 +40,8 @@ export function viewLearn() {
         go('lay', swatch('laminate', 2, 2), 'Lay the floor', 'Get the order and the arrows right'),
         go('patterns', swatch('carpetTile', 2, 2, 3), 'Patterns', 'Quarter turn, ashlar, brick and more'),
         go('tape', h('span', { class: 'art type', 'aria-hidden': 'true' }, '3/16'), 'Read a tape', 'Down to sixteenths'),
-        go('words', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'Aa'), 'Words', `${WORDS.length} you will hear on the job`)),
+        go('words', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'Aa'), 'Words', `${WORDS.length} you will hear on the job`),
+        go('spanish', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'Ñ'), 'Spanish for the job', 'Tap one to hear it')),
       h('h2', { class: 'sect' }, 'Working in New Jersey'),
       stack(go('new-jersey', h('span', { class: 'art type', 'aria-hidden': 'true' }, 'NJ'), 'Your pay and your rights', 'Overtime, sick time, getting hurt, who to call')),
     ],
@@ -52,8 +54,8 @@ export function viewLesson(id, tab) {
   const stop = STOPS.find((x) => x.id === id), guide = GUIDES.find((x) => x.id === id);
   if (id === 'lay') return viewLay(won);
   if (id === 'tape') return viewTape(won);
-  if (tab === 'quiz' && LESSONS.includes(id)) return viewQuiz(id, nameOf(id), LOOK[id], won);
-  const v = id === 'gear' ? gearPage() : id === 'words' ? wordsPage() : id === 'new-jersey' ? jerseyPage() : id === 'patterns' ? { title: 'Patterns', body: [...patternsBody(), from(INTERFACE)] } : stop ? stopPage(stop) : guide ? guidePage(guide) : null;
+  if (tab === 'quiz' && (LESSONS.includes(id) || id === 'spanish')) return viewQuiz(id, nameOf(id), LOOK[id], won);
+  const v = id === 'gear' ? gearPage() : id === 'words' ? wordsPage() : id === 'spanish' ? spanishPage() : id === 'new-jersey' ? jerseyPage() : id === 'patterns' ? { title: 'Patterns', body: [...patternsBody(), from(INTERFACE)] } : stop ? stopPage(stop) : guide ? guidePage(guide) : null;
   if (!v) return viewLearn();
   return { back: '#/learn', nonav: true, ...v, action: [btn(isIn(id) ? 'Quiz me again' : 'Quiz me', () => nav.go(`#/learn/${id}/quiz`), 'main', 'check')] };
 }
@@ -126,6 +128,26 @@ function wordsPage() {
   const box = card(null, show());
   return { title: 'Words you will hear', body: [h('input', { type: 'search', placeholder: 'Find a word', 'aria-label': 'Find a word', value: find, oninput: (e) => { find = e.target.value; box.replaceChildren(show()); } }), box, note('Everyday trade words. Some crews use them a little differently.')] };
 }
+
+/* ---------- Spanish ---------- */
+
+// The phone reads it out loud, a little slowly. It works with no signal when the phone has its own Spanish voice.
+function sayIt(text) {
+  const all = speechSynthesis.getVoices(), es = all.filter((v) => /^es/i.test(v.lang)), voice = es.find((v) => v.localService && /US|MX/i.test(v.lang)) || es.find((v) => v.localService) || es[0];
+  if (all.length && !voice) { toast('This phone has no Spanish voice. Say it the way it is spelled out.'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang || 'es-MX';
+  u.rate = 0.85;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+const spanishPage = () => {
+  const loud = 'speechSynthesis' in window, row = ([en, es, say]) => h(loud ? 'button' : 'div', loud ? { type: 'button', class: 'tap speak', onclick: () => sayIt(es) } : { class: 'tap speak' }, h('span', { class: 'grow' }, h('span', { class: 'sub' }, en), h('b', { lang: 'es' }, es), h('span', { class: 'sub' }, say)), loud && icon('sound'));
+  return { title: 'Spanish for the job', body: [
+    SPANISH.map(([title, list]) => [h('h2', { class: 'sect' }, title), stack(list.map(row))]),
+    note('These are the polite forms. Words change from country to country, so ask your crew how they say it.')] };
+};
 
 /* ---------- New Jersey ---------- */
 

@@ -108,3 +108,42 @@ export function standings(matches) {
   }
   return [...all.values()].sort((a, b) => b.won / (b.won + b.lost) - a.won / (a.won + a.lost) || b.won - a.won || a.name.localeCompare(b.name));
 }
+
+/* ---------- round robin ----------
+   A round is { sit: [names], games: [{ t: [[a, b], [c, d]], s: ['', ''] }] }. Each round is made when it is needed, so people can come and go. */
+const pair = (a, b) => [a, b].sort().join('\n');
+
+// Who sits: whoever has played the most rounds in a row. Who plays with whom: the mix with the fewest repeats.
+export function nextRound(names, rounds, courts = 1, random = Math.random) {
+  const shuffle = (l) => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  const use = Math.min(Math.max(1, courts), Math.floor(names.length / 4)) * 4;
+  if (!use) return null;
+  // How many rounds in a row someone has played, or below zero, how many in a row they have sat.
+  const since = (x) => { let run = 0; for (const r of rounds.slice().reverse()) { const played = r.games.some((g) => g.t.flat().includes(x)); if (run && played !== run > 0) break; run += played ? 1 : -1; } return run; };
+  const order = shuffle(names).map((x) => [x, since(x)]).sort((a, b) => b[1] - a[1]).map(([x]) => x), sit = order.slice(0, names.length - use), on = order.slice(names.length - use);
+  const withs = new Map(), against = new Map(), add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const { t: [a, b] } of rounds.flatMap((r) => r.games)) { add(withs, pair(...a)); add(withs, pair(...b)); a.forEach((x) => b.forEach((y) => add(against, pair(x, y)))); }
+  const cost = (l) => { let c = 0; for (let i = 0; i < l.length; i += 4) { const [a, b, x, y] = l.slice(i, i + 4); for (const k of [pair(a, b), pair(x, y)]) c += 20 * (withs.get(k) || 0) ** 2; for (const k of [pair(a, x), pair(a, y), pair(b, x), pair(b, y)]) c += (against.get(k) || 0) ** 2; } return c; };
+  let best = null, low = Infinity;
+  for (let i = 0; i < 1500 && low > 0; i++) { const l = shuffle(on), c = cost(l); if (c < low) { low = c; best = l; } }
+  const games = [];
+  for (let i = 0; i < use; i += 4) games.push({ t: [[best[i], best[i + 1]], [best[i + 2], best[i + 3]]], s: ['', ''] });
+  return { sit, games };
+}
+
+// Wins, losses and points up or down for each name. A game without both scores does not count yet.
+export function nightTable(names, rounds) {
+  const all = new Map(names.map((name) => [name, { name, won: 0, lost: 0, diff: 0 }]));
+  for (const g of rounds.flatMap((r) => r.games)) {
+    if (g.s.some((x) => String(x).trim() === '')) continue;
+    const [a, b] = g.s.map(Number);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) continue;
+    g.t.forEach((team, t) => team.forEach((name) => {
+      const p = all.get(name) || { name, won: 0, lost: 0, diff: 0 }, d = t ? b - a : a - b;
+      if (d > 0) p.won++; else p.lost++;
+      p.diff += d;
+      all.set(name, p);
+    }));
+  }
+  return [...all.values()].sort((a, b) => b.won - a.won || b.diff - a.diff || a.name.localeCompare(b.name));
+}

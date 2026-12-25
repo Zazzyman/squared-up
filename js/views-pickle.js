@@ -30,6 +30,7 @@ export function viewPickle() {
     title: 'Pickleball',
     body: [
       hero(cfg ? st.score.join('-') : done.length ? `${done.length} played` : 'Game on', cfg ? `${teamName(cfg, 0)} against ${teamName(cfg, 1)}` : done.length ? null : 'Tap who won each rally. The app keeps the score.', courtScene(), cfg ? 'figure' : ''),
+      stack(h('a', { class: 'tap', href: '#/pickleball/night' }, icon('people'), h('span', { class: 'grow' }, h('b', {}, 'Round robin'), h('span', { class: 'sub' }, S.night.rounds.length ? `Round ${S.night.rounds.length} is on` : 'For a group, with new partners every game')), icon('next'))),
       done.length > 0 && [h('h2', { class: 'sect' }, 'Matches'),
         stack(list.map((m) => { const r = play(m.cfg, m.events); return h('a', { class: 'tap match', href: `#/pickleball/match/${m.id}` }, h('span', { class: 'grow' }, h('span', { class: 'sub' }, `${when(m.date)}${r.winner === null ? ', ended early' : ''}`), board(m.cfg, r))); }),
           done.length > list.length && h('button', { type: 'button', class: 'tap', onclick: () => { showAll = true; nav.render(); } }, h('span', { class: 'grow' }, h('b', {}, `Show all ${done.length}`)), icon('plus')))],

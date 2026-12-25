@@ -1,7 +1,7 @@
 // Worked examples. The "by hand" answers were worked out on paper first, then compared with the app.
 
 import * as C from '../js/calc.js';
-import { newConfig, play, standings } from '../js/pickle.js';
+import { newConfig, nextRound, nightTable, play, standings } from '../js/pickle.js';
 import * as H from '../js/hours.js';
 import * as Q from '../js/quiz.js';
 import * as R from '../js/record.js';
@@ -436,6 +436,27 @@ for (let i = 0; i < 2000; i++) {
   if (JSON.stringify(play(cfg, ev.slice(0, -1)).score) === JSON.stringify(st.score) && cfg.scoring === 'rally' && st.winner === null) broken++;
 }
 example('Random checks', '2,000 random pickleball matches played to the end', 'Points only go to the right side, and every finished game is won by 2 or more.', [['Rule breaks', broken, 0]]);
+
+// Whole evenings of round robin, with one to three courts.
+let twice = 0, unfair = 0, wrongSize = 0, stale = 0;
+for (let n = 4; n <= 12; n++) for (let courts = 1; courts <= 3; courts++) for (let go = 0; go < 4; go++) {
+  const who12 = Array.from({ length: n }, (_, i) => `P${i}`), rounds = [], count = new Map(who12.map((x) => [x, 0])), mates = new Map();
+  for (let r = 0; r < n; r++) {
+    const next = nextRound(who12, rounds, courts, () => Math.random()), on = next.games.flatMap((g) => g.t.flat());
+    if (new Set([...on, ...next.sit]).size !== n || on.length + next.sit.length !== n) twice++;
+    if (next.games.length !== Math.min(courts, Math.floor(n / 4))) wrongSize++;
+    on.forEach((x) => count.set(x, count.get(x) + 1));
+    next.games.forEach((g) => g.t.forEach((t) => { const k = t.slice().sort().join(); mates.set(k, (mates.get(k) || 0) + 1); }));
+    rounds.push(next);
+  }
+  if (Math.max(...count.values()) - Math.min(...count.values()) > 2) unfair++;
+  if (n >= 6 && Math.max(...mates.values()) > 2) stale++;
+}
+example('Random checks', '108 evenings of round robin, 4 to 12 people on 1 to 3 courts', 'Everyone is in each round once, playing or sitting. After as many rounds as there are people, nobody has played over 2 games more than anyone else, and with 6 or more nobody has had the same partner over twice.',
+  [['Someone in twice or missing', twice, 0], ['Wrong number of games', wrongSize, 0], ['Unfair turns', unfair, 0], ['Same partner too often', stale, 0]]);
+const night = nightTable(['Ana', 'Ben', 'Cal', 'Dee', 'Eve'], [{ sit: ['Eve'], games: [{ t: [['Ana', 'Ben'], ['Cal', 'Dee']], s: ['11', '4'] }] }, { sit: ['Ana'], games: [{ t: [['Ben', 'Cal'], ['Dee', 'Eve']], s: ['9', '11'] }] }, { sit: ['Ben'], games: [{ t: [['Ana', 'Cal'], ['Dee', 'Eve']], s: ['11', ''] }] }]);
+example('Pickleball', 'Round robin standings', 'Ana and Ben win 11-4, then Dee and Eve win 11-9. The third game has only one score, so it does not count yet. Most wins first, then points up or down.',
+  [['Order', night.map((p) => p.name).join(' '), 'Ana Ben Eve Dee Cal'], ['Ana', night[0].diff, 7], ['Ben', night[1].diff, 5], ['Dee', night[3].diff, -5], ['Cal lost', night[4].lost, 2]]);
 
 /* ---------- PDF and backup files ---------- */
 

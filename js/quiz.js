@@ -2,6 +2,7 @@
 // A question is [what is asked, [the right answer, wrong, wrong], why]. The screen shuffles the answers.
 
 import { TOOLS, WORDS } from './learn.js';
+import { SPANISH } from './spanish.js';
 
 export const QUIZ = {
   'old-floor': [
@@ -91,7 +92,7 @@ const shuffle = (list, random) => { const a = list.slice(); for (let i = a.lengt
 
 // Turns the raw questions into { ask, options, right, why }, in a new order each time.
 export const ready = ([ask, answers, why], random = Math.random) => ({ ask, why, right: answers[0], options: shuffle(answers, random) });
-export const quizFor = (id, random = Math.random) => (id === 'words' ? wordQuiz(8, random) : id === 'gear' ? toolQuiz(8, random) : shuffle(QUIZ[id] || [], random).map((q) => ready(q, random)));
+export const quizFor = (id, random = Math.random) => (id === 'words' ? wordQuiz(8, random) : id === 'gear' ? toolQuiz(8, random) : id === 'spanish' ? spanishQuiz(8, random) : shuffle(QUIZ[id] || [], random).map((q) => ready(q, random)));
 
 // What does this word mean? The wrong answers are other words' meanings.
 export function wordQuiz(count, random = Math.random) {
@@ -104,6 +105,11 @@ export function toolQuiz(count, random = Math.random) {
     ask: `Hand me the ${name.toLowerCase()}.`, why: use, right: id, pics: true,
     options: shuffle([id, ...shuffle(TOOLS.filter(([t]) => t !== id), random).slice(0, 3).map(([t]) => t)], random),
   }));
+}
+
+// How do you say it? The wrong answers come from the same part of the list.
+export function spanishQuiz(count, random = Math.random) {
+  return shuffle(SPANISH.flatMap(([, list]) => list.map((x) => [x, list])), random).slice(0, count).map(([[en, es, say], list]) => ready([`How do you say "${en.replace(/[.]+$/, '')}"?`, [es, ...shuffle(list.filter((x) => x[1] !== es), random).slice(0, 2).map((x) => x[1])], `Say it like this: ${say}.`], random));
 }
 
 // One question a day, the same one all day.

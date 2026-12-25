@@ -13,6 +13,7 @@ import { viewOrder } from './views-send.js';
 import { hoursChanged, viewHours, viewRecord, viewShift, viewWeek } from './views-hours.js';
 import { viewLearn, viewLesson } from './views-learn.js';
 import { checkTimers, viewTool, viewTools } from './views-tools.js';
+import { viewNight } from './views-night.js';
 import { letSleep, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from './views-pickle.js';
 import { viewSettings, viewSources } from './views-settings.js';
 
@@ -46,7 +47,7 @@ function pick() {
   }
   if (a === 'learn') return { main: '#/learn', ...(id ? viewLesson(id, tab) : viewLearn()) };
   if (a === 'tools') return { main: '#/tools', ...(id ? viewTool(id) : viewTools()) };
-  if (a === 'pickleball') return { main: '#/pickleball', ...(id === 'new' ? viewPickleNew() : id === 'play' ? viewPicklePlay() : id === 'match' ? viewMatch(tab) : viewPickle()) };
+  if (a === 'pickleball') return { main: '#/pickleball', ...(id === 'new' ? viewPickleNew() : id === 'play' ? viewPicklePlay() : id === 'night' ? viewNight(tab) : id === 'match' ? viewMatch(tab) : viewPickle()) };
   if (a === 'settings') return { main: '#/settings', ...(id === 'sources' ? viewSources() : viewSettings()), jump: id === 'backup' ? 'backup' : '' };
   return a === 'jobs' ? { main: '#/jobs', ...viewJobs() } : { main: '#/today', ...viewToday() };
 }

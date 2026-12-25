@@ -337,6 +337,10 @@ dialog h2 { font: 720 1.42rem/1.15 var(--title); letter-spacing: -.026em; }
 .group { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } #view > .group > .stack { gap: 1px; background: linear-gradient(var(--line), var(--line)), var(--card); border-radius: 22px; overflow: hidden; box-shadow: var(--up); }
 .card > div:empty, .in > div:empty, .stack > div:empty, #view > div:empty { display: none; }
 
+.stand.four td { overflow-wrap: break-word; } .stand.four :is(td, th):not(:first-child) { width: 1%; padding-left: 18px; white-space: nowrap; }
+.pts-row { display: flex; align-items: center; gap: 11px; min-height: 58px; } .pts-row b { font-weight: 620; font-size: 1.06rem; line-height: 1.22; overflow-wrap: anywhere; min-width: 0; flex: 1; } .pts-row + .pts-row { margin-top: 8px; } .pts-row .pts-box { width: 78px; flex: none; text-align: center; font: 400 1.7rem/1 var(--num); padding-inline: 6px; }
+.speak b { font-size: 1.14rem; } .speak .sub:first-child { margin: 0 0 1px; } .speak > svg { color: var(--accent); }
+
 /* ---------- cutscenes ---------- */
 
 #splash { position: fixed; inset: 0; z-index: 40; background: #0a0c0f; display: grid; place-items: center; animation: gone 0s 5s forwards; transition: opacity .45s; } #splash .logo { animation: arrive .5s .6s both; } @keyframes arrive { from { opacity: 0; } } #splash.out { opacity: 0; pointer-events: none; } @keyframes gone { to { visibility: hidden; } }
