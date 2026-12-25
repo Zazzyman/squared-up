@@ -1,7 +1,7 @@
 // Keeps a full copy of the app on the phone, so it opens with no signal.
 // Change VERSION whenever any file below changes. That is what tells phones to update.
 
-const VERSION = '3.4.1';
+const VERSION = '3.5.0';
 const CACHE = `squared-up-${VERSION}`;
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/cut.ttf',

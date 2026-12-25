@@ -21,8 +21,8 @@ export function orderItems(job) {
     if (r.under) add(`${id}:u`, m.under.name || 'Underlayment', r.under.rolls ? count(r.under.rolls, 'roll') : `${n1(r.under.wantSqft)} sq ft`, r.under.rolls ? `${n1(r.under.wantSqft)} sq ft, at ${n2(r.under.cover)} sq ft each` : '');
     if (r.adh) {
       const unit = { bag: 'bag', tube: 'tube' }[m.adh.unit] || 'pail';
-      add(`${id}:a`, m.adh.name || 'Adhesive', r.adh.packs ? count(r.adh.packs, unit) : `For ${n1(r.netSqft)} sq ft`,
-        unit === 'pail' && r.adh.packs ? `${n1(r.adh.size)} gallons each. ${n1(r.adh.amount)} gallons gets used` : r.adh.packs ? '' : 'Coverage not typed yet');
+      add(`${id}:a`, m.adh.name || 'Adhesive', r.adh.packs ? count(r.adh.packs, unit) : r.adh.amount ? `${n1(r.adh.amount)} gallons` : `For ${n1(r.netSqft)} sq ft`,
+        unit === 'pail' && r.adh.packs ? `${n1(r.adh.size)} gallons each. ${n1(r.adh.amount)} gallons gets used` : r.adh.packs ? '' : r.adh.amount ? 'Pail size not typed yet' : 'Coverage not typed yet');
     }
     for (const t of r.trans) add(`${id}:t:${t.name}`, t.name, t.sticks ? count(t.sticks, 'piece') : `${n1(t.lf)} ft`, t.sticks ? `${ftIn(inches(m.stick))} each, for ${n1(t.lf)} ft` : `${t.count} ${t.count === 1 ? 'piece' : 'pieces'} cut to size`);
   }

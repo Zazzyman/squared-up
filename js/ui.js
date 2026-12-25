@@ -72,7 +72,7 @@ export function text(o, k, label, x = {}) {
 export function numInput(o, k, x = {}) {
   const input = h('input', {
     inputmode: x.whole ? 'numeric' : 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: x.ph, maxlength: 12, 'aria-label': x.label, value: o[k] ?? '',
-    oninput: (e) => { o[k] = e.target.value.replace(/[^\d.,]/g, ''); if (o[k] !== e.target.value) e.target.value = o[k]; changed(); }, onchange: x.after,
+    oninput: (e) => { const v = e.target.value; o[k] = (e.inputType === 'insertFromPaste' ? v.match(/[\d.,]+/)?.[0] || '' : v).replace(/[^\d.,]/g, ''); if (o[k] !== e.target.value) e.target.value = o[k]; changed(); }, onchange: x.after,
     onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
   });
   if (!x.unit) return input;
@@ -171,12 +171,14 @@ export function forgetUndo() { if (undoShown) document.getElementById('toast')?.
 
 /* ---------- sheets and messages ---------- */
 
+// Takes a sheet away. A message that is showing on it stays.
+const shut = (box) => { const t = document.getElementById('toast'); if (t && box.contains(t)) document.body.append(t); box.close(); box.remove(); };
 export function sheet(title, make) {
   const box = h('dialog', { tabindex: '-1', 'aria-label': title });
-  const close = () => { box.close(); box.remove(); };
+  const close = () => shut(box);
   box.append(h('div', { class: 'in' }, h('h2', {}, title), ...[make(close)].flat(Infinity).filter(Boolean), btn('Close', close, 'quiet wide')));
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
-  box.addEventListener('close', () => box.remove());
+  box.addEventListener('close', () => shut(box));
   document.body.append(box);
   box.showModal();
   box.focus(); // not its first button, which would light up as if it were picked
@@ -186,10 +188,10 @@ export function sheet(title, make) {
 export const menu = (title, list) => sheet(title, (close) => h('div', { class: 'stack' }, list.filter(Boolean).map(([label, ic, run, cls = '']) => h('button', { type: 'button', class: `tap ${cls}`, onclick: () => { close(); run(); } }, icon(ic), h('span', { class: 'grow' }, h('b', {}, label))))));
 export function ask(title, body, yes, danger = true) {
   return new Promise((ok) => {
-    const done = (answer) => { box.close(); box.remove(); ok(answer); }; // act on the tap, not on the later close event
+    const done = (answer) => { shut(box); ok(answer); }; // act on the tap, not on the later close event
     const box = h('dialog', { tabindex: '-1', 'aria-label': title }, h('div', { class: 'in' }, h('h2', {}, title), h('p', {}, body),
       btn(yes, () => done(true), `wide ${danger ? 'bad' : 'main'}`), btn('Cancel', () => done(false), 'quiet wide')));
-    box.addEventListener('close', () => { box.remove(); ok(false); }); // the back gesture or Esc key
+    box.addEventListener('close', () => { shut(box); ok(false); }); // the back gesture or Esc key
     document.body.append(box);
     box.showModal();
     box.focus();
@@ -198,7 +200,9 @@ export function ask(title, body, yes, danger = true) {
 let toastTimer;
 export function toast(message, action, run, keep) {
   let t = document.getElementById('toast');
-  if (!t) { t = h('div', { id: 'toast', role: 'status' }); document.body.append(t); }
+  if (!t) t = h('div', { id: 'toast', role: 'status' });
+  const on = [...document.querySelectorAll('dialog[open]:not(.cut)')].at(-1) || document.body; // an open sheet covers the page, so the message goes on the sheet
+  if (t.parentNode !== on) on.append(t);
   undoShown = false;
   t.replaceChildren(h('div', {}, message, action && h('button', { type: 'button', onclick: () => { t.replaceChildren(); run(); } }, action)));
   clearTimeout(toastTimer);
@@ -208,7 +212,7 @@ export function toast(message, action, run, keep) {
 /* ---------- photos ---------- */
 
 export function photoGrid(list, label) {
-  const box = h('div', { class: 'photos' });
+  const box = h('div', { class: 'photos' }), keep = onChange; // saves what these photos belong to, whatever screen is open by then
   const draw = () => {
     box.replaceChildren(...list.map((id, i) => {
       const img = h('img', { alt: `${label} photo ${i + 1}` });
@@ -221,18 +225,18 @@ export function photoGrid(list, label) {
     if (!files.length) return;
     toast(files.length === 1 ? 'Adding photo…' : `Adding ${files.length} photos…`, null, null, true);
     try {
-      const bad = await addPhotos(files, list);
-      changed();
+      const bad = await addPhotos(files, list, keep);
+      refresh();
       draw();
       toast(bad ? `${bad} of ${files.length} could not be read. The rest were added.` : files.length === 1 ? 'Photo added' : 'Photos added');
-    } catch { draw(); toast('No room to save that photo. Make a backup, then free up space on the phone.'); }
+    } catch { refresh(); draw(); toast('No room to save that photo. Make a backup, then free up space on the phone.'); }
   };
   const view = (id, i) => sheet(`${label} photo ${i + 1}`, (close) => {
     const img = h('img', { alt: '' });
     photoUrl(id).then((u) => { if (u) img.src = u; });
     return [h('div', { class: 'full' }, img), btn('Share or save photo', () => handPhotos([id], label), 'wide', 'share'), btn('Delete photo', async () => {
       close();
-      if (await ask('Delete this photo?', 'This cannot be undone.', 'Delete photo')) { await removePhoto(id, list); changed(); draw(); }
+      if (await ask('Delete this photo?', 'This cannot be undone.', 'Delete photo')) { await removePhoto(id, list); keep(); refresh(); draw(); }
     }, 'bad wide', 'trash')];
   });
   draw();

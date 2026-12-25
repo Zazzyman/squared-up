@@ -2,7 +2,7 @@
 
 import { all, del, get, put, shrink, tidyHours, tidyJob, tidySite, uid } from './store.js';
 import { CUT_EXTRA } from './calc.js';
-import { addUp, floorsDown } from './record.js';
+import { floorsDown } from './record.js';
 
 const fresh = () => ({
   settings: { id: 'settings', weekStart: 0 },
@@ -12,7 +12,7 @@ const fresh = () => ({
   night: { id: 'night', names: [], courts: 1, rounds: [] }, // the pickleball round robin
   tools: { id: 'tools' }, // what was last typed on the Tools screens
   skills: { id: 'skills', quiz: {} }, // lessons passed
-  record: { id: 'record', kept: {} }, // floors from jobs he deleted
+  record: { id: 'record', kept: {}, jobs: {} }, // floors from jobs he deleted
   timers: { id: 'timers', list: [] },
   site: { id: 'site', punch: [], air: [], limits: {} }, // the punch list and the air log
   backup: { id: 'backup', at: 0, changes: 0 },
@@ -22,7 +22,20 @@ export const S = { jobs: [], matches: [], ...fresh() };
 let onError = () => {};
 export const whenSaveFails = (fn) => { onError = fn; };
 
+/* The app can be open in two windows. Each one leaves a mark when it saves, and the other reads everything again when it sees a new mark. */
+export const MARK = 'squared-up-saved';
+let seen = '';
+const mark = () => { try { return localStorage.getItem(MARK) || ''; } catch { return ''; } };
+export function tellOthers() { try { const m = uid(); localStorage.setItem(MARK, m); seen = m; } catch { /* no way to tell them, so each window keeps to itself */ } }
+export async function catchUp() {
+  if (mark() === seen) return false;
+  if (waiting.size) await flush();
+  await load();
+  return true;
+}
+
 export async function load() {
+  seen = mark();
   const [jobs, matches, meta] = await Promise.all([all('jobs'), all('matches'), all('meta')]);
   S.jobs = jobs.map(tidyJob);
   S.matches = matches;
@@ -49,6 +62,7 @@ export async function flush() {
   waiting.clear();
   try {
     await Promise.all(batch.map(([, [store, value]]) => put(store, value)));
+    if (batch.length) tellOthers();
   } catch (e) {
     for (const [k, v] of batch) if (!waiting.has(k)) waiting.set(k, v);
     onError(e);
@@ -58,7 +72,7 @@ addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 export function countChange() { S.backup.changes++; save('meta', S.backup); }
-export function touch(job) { job.updated = Date.now(); save('jobs', job); countChange(); }
+export function touch(job) { if (!S.jobs.includes(job)) return; job.updated = Date.now(); save('jobs', job); countChange(); }
 export const job = (id) => S.jobs.find((j) => j.id === id);
 export const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -97,7 +111,7 @@ export function usedBefore(j, limit = 6) {
   }
   return out;
 }
-export const reuse = (m) => ({ ...structuredClone(m), id: uid(), trans: [] });
+export const reuse = (m) => ({ ...structuredClone(m), id: uid(), trans: [], lot: '' }); // the next order comes from another lot
 
 export function copyRoom(j, r) {
   const c = { ...structuredClone(r), id: uid(), photos: [], stage: '' };
@@ -115,7 +129,7 @@ export async function removeJob(j) {
   S.jobs = S.jobs.filter((x) => x !== j);
   waiting.delete(`jobs/${j.id}`);
   const down = floorsDown(j);
-  if (Object.keys(down).length) { S.record.kept = addUp(S.record.kept, down); save('meta', S.record); }
+  if (Object.keys(down).length) { S.record.jobs = { ...S.record.jobs, [j.id]: down }; save('meta', S.record); }
   await del('jobs', j.id);
   for (const e of S.hours.list) if (e.jobId === j.id) { e.site = j.name || e.site; save('meta', S.hours); } // the hours worked there stay
   const fixes = S.site.punch.filter((x) => x.jobId === j.id);
@@ -131,6 +145,7 @@ export async function copyJob(j) {
   c.extras.tearOn = false;
   for (const x of [...c.todo, ...c.extras.prep]) x.done = false;
   c.rooms.forEach((r) => { r.photos = []; r.stage = ''; });
+  c.materials.forEach((m) => { m.lot = ''; });
   S.jobs.push(c);
   touch(c);
   return c;
@@ -152,7 +167,8 @@ export async function photoFile(id, name) {
   return p && new File([p.data], name, { type: 'image/jpeg' });
 }
 export function forgetPhotoUrls() { urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); }
-export async function addPhotos(files, list) {
+// kept() runs after each one, so the photos already in are safe if he leaves, the phone fills up or the app closes.
+export async function addPhotos(files, list, kept) {
   let bad = 0;
   for (const file of files) {
     let p;
@@ -160,6 +176,7 @@ export async function addPhotos(files, list) {
     const id = uid();
     await put('photos', { id, created: Date.now(), ...p });
     list.push(id);
+    kept();
   }
   return bad;
 }

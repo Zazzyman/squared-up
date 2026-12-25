@@ -1,6 +1,6 @@
 // Starts the app and moves between screens.
 
-import { S, countChange, forgetPhotoUrls, job, load, save, today, touch, whenSaveFails } from './state.js';
+import { MARK, S, catchUp, countChange, forgetPhotoUrls, job, load, save, today, touch, whenSaveFails } from './state.js';
 import { layDown } from './floors.js';
 import { dayFloor, opening, picturesReady, still, tour } from './scenes.js';
 import { btn, forgetEdits, forgetFolds, forgetUndo, h, icon, iconBtn, menu, nav, resetLive, toast } from './ui.js';
@@ -14,7 +14,7 @@ import { hoursChanged, viewHours, viewRecord, viewShift, viewWeek } from './view
 import { viewLearn, viewLesson } from './views-learn.js';
 import { checkTimers, viewTool, viewTools } from './views-tools.js';
 import { viewNight } from './views-night.js';
-import { letSleep, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from './views-pickle.js';
+import { letSleep, needsScreen, viewMatch, viewPickle, viewPickleNew, viewPicklePlay } from './views-pickle.js';
 import { viewSettings, viewSources } from './views-settings.js';
 
 const top = document.getElementById('top'), view = document.getElementById('view'), dock = document.getElementById('dock');
@@ -90,7 +90,7 @@ function go() {
   forgetEdits();
   if (!/^#\/learn\/(.+\/quiz|lay)$/.test(location.hash)) forgetRun();
   if (!sameJob) forgetFolds();
-  if (location.hash !== '#/pickleball/play') letSleep();
+  if (!needsScreen()) letSleep();
   document.querySelectorAll('dialog').forEach((d) => d.close());
   here = location.hash;
   document.body.classList.add('fresh');
@@ -131,6 +131,9 @@ try {
   await load();
   await Promise.race([document.fonts?.load('20px Cut', '0'), new Promise((ok) => { setTimeout(ok, 900); })]).catch(() => {}); // the drawn tape needs the numbers ready
   addEventListener('hashchange', go);
+  const sync = async () => { if (await catchUp().catch(() => false)) { document.querySelectorAll('dialog:not(.cut)').forEach((d) => d.close()); nav.render(); } };
+  addEventListener('storage', (e) => { if (e.key === MARK) sync(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   picturesReady(0); // starts building them
   go();
   welcome().finally(lift);
@@ -146,7 +149,9 @@ try {
 
 if ('serviceWorker' in navigator) {
   const reg = await navigator.serviceWorker.register('sw.js').catch(() => null);
-  const offer = (w) => toast('A new version is ready.', 'Update', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }, true);
+  let ready = null; // offered again on the next screen if another message took its place
+  addEventListener('hashchange', () => { if (ready && !document.getElementById('toast')?.childElementCount) offer(ready); });
+  const offer = (w) => { ready = w; toast('A new version is ready.', 'Update', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }, true); };
   if (reg?.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
   // A phone can keep the app open for days, so look for a new version when he comes back to it.
   let looked = Date.now();

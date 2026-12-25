@@ -41,13 +41,14 @@ function players(N) {
     action: [btn(going ? 'Done' : N.names.length < 4 ? `Add ${4 - N.names.length} more` : 'Make round 1', () => {
       if (typed.trim()) { add(typed); return; }
       if (N.names.length < 4) { toast('It takes at least 4 people.'); document.getElementById('night-name')?.focus(); return; }
-      if (!going) { N.rounds.push(nextRound(N.names, [], N.courts)); keep(); nav.render(); scrollTo(0, 0); } else nav.go('#/pickleball/night');
+      if (!going) { dealt = Date.now(); N.rounds.push(nextRound(N.names, [], N.courts)); keep(); nav.render(); scrollTo(0, 0); } else nav.go('#/pickleball/night');
     }, 'main', going ? 'check' : 'ball')],
   };
 }
 
 /* ---------- a round ---------- */
 
+let dealt = 0; // a double tap makes one round
 const box = (g, t) => h('input', { class: 'pts-box', type: 'text', inputmode: 'numeric', maxlength: 2, 'aria-label': `Points for ${both(g.t[t])}`, placeholder: '\u2013', value: g.s[t], oninput: (e) => { g.s[t] = e.target.value.replace(/\D/g, ''); if (e.target.value !== g.s[t]) e.target.value = g.s[t]; keep(); refresh(); } });
 const half = (g) => (g.s[0] === '') !== (g.s[1] === '');
 const lines = (g) => [[0, 1].map((t) => h('label', { class: 'pts-row' }, h('i', { class: `dot t${t}` }), h('b', { class: 'grow' }, both(g.t[t])), box(g, t))), live(() => half(g) && note('Type both scores, even a 0.'))];
@@ -56,6 +57,8 @@ function round(N) {
   const now = N.rounds.at(-1), no = N.rounds.length, gone = N.rounds.slice(0, -1);
   const more = () => {
     if (N.names.length < 4) { toast('It takes at least 4 people.', 'Players', () => nav.go('#/pickleball/night/players')); return; }
+    if (Date.now() - dealt < 800) return;
+    dealt = Date.now();
     N.rounds.push(nextRound(N.names, N.rounds, N.courts)); keep(); nav.render(); scrollTo(0, 0);
   };
   return {

@@ -156,7 +156,7 @@ function allRows(m, r) {
   }
   list.push(['Left over and cut off', `${n(r.realWaste, 0)}%`]);
   if (r.under) list.push([m.under.name || 'Underlayment', r.under.rolls ? plural(r.under.rolls, 'roll') : `${n(r.under.wantSqft)} sq ft`]);
-  if (r.adh) list.push([m.adh.name || 'Adhesive', r.adh.packs ? `${n(r.adh.amount, 1)} ${m.adh.unit}s, ${plural(r.adh.packs, m.adh.unit === 'gallon' ? 'pail' : m.adh.unit)}` : 'Needs coverage']);
+  if (r.adh) list.push([m.adh.name || 'Adhesive', r.adh.packs ? `${n(r.adh.amount, 1)} ${m.adh.unit}s, ${plural(r.adh.packs, m.adh.unit === 'gallon' ? 'pail' : m.adh.unit)}` : r.adh.amount ? `${n(r.adh.amount, 1)} gallons. Needs the pail size` : 'Needs coverage']);
   for (const t of r.trans) list.push([t.name, `${n(t.lf)} ft${t.sticks ? `, ${plural(t.sticks, 'piece')}` : ''}`]);
   return rows(list);
 }
@@ -211,7 +211,7 @@ function adhFold(m) {
       RATES[m.kind] && h('div', { class: 'chips' }, RATES[m.kind].map(([name, rate, unit, range]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(a.name === name), onclick: () => { Object.assign(a, { name, rate: String(rate), unit, size: unit === 'bag' ? '1' : a.size || '4' }); redraw(); } }, name, h('small', {}, `${range} sq ft per ${unit === 'bag' ? '50 lb bag' : unit}`)))),
       text(a, 'name', 'Name on the label'),
       seg('Sold by the', [['gallon', 'Gallon'], ['bag', 'Bag'], ['tube', 'Tube']], a.unit, (v) => { a.unit = v; if (v !== 'gallon') a.size = '1'; redraw(); }),
-      h('div', { class: 'two' }, number(a, 'rate', `One ${a.unit} covers`, { unit: 'sq ft', ph: 'Label' }), a.unit === 'gallon' && number(a, 'size', 'Gallons per pail', { unit: 'gal' })),
+      h('div', { class: 'two' }, number(a, 'rate', `One ${a.unit} covers`, { unit: 'sq ft', ph: 'Label' }), a.unit === 'gallon' && number(a, 'size', 'Gallons per pail', { unit: 'gal', ph: 'Label' })),
       RATES[m.kind] && note('Buttons use the low end of the published range. Go by your label and trowel.'),
     ]);
 }

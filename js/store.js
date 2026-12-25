@@ -2,7 +2,7 @@
 
 import { KINDS } from './calc.js';
 import { mergeHours } from './hours.js';
-import { mergeSkills } from './record.js';
+import { mergeRecord, mergeSkills } from './record.js';
 
 const DB = 'squared-up', STORES = ['jobs', 'photos', 'matches', 'meta'];
 let dbp;
@@ -119,10 +119,11 @@ export function readBackup(text) {
 }
 
 // One transaction, so a restore either finishes completely or changes nothing.
-export function restore(b, replace, existing, hours, skills, site) {
+// mine is what the phone has now.
+export function restore(b, replace, mine) {
   return tx(STORES, 'readwrite', (jobs, photos, matches, meta) => {
     if (replace) [jobs, photos, matches, meta].forEach((s) => s.clear());
-    const have = new Map(replace ? [] : existing.map((j) => [j.id, j]));
+    const have = new Map(replace ? [] : mine.jobs.map((j) => [j.id, j]));
     const wanted = new Set();
     for (const j of b.jobs) {
       if (have.has(j.id) && (j.updated || 0) < (have.get(j.id).updated || 0)) continue; // his copy is newer
@@ -133,12 +134,20 @@ export function restore(b, replace, existing, hours, skills, site) {
     lists.punch.forEach((x) => x.photos.forEach((id) => wanted.add(id)));
     b.photos.filter((p) => wanted.has(p.id)).forEach((p) => photos.put(p));
     b.matches.forEach((m) => matches.put(m));
-    if (replace) b.meta.forEach((m) => meta.put(m));
+    // Old timers are left out. They would all ring at once.
+    if (replace) b.meta.filter((m) => m.id !== 'timers').forEach((m) => meta.put(m));
     else {
-      const theirs = (id) => b.meta.find((m) => m.id === id);
-      if (theirs('hours')) meta.put(mergeHours(hours, tidyHours(theirs('hours'))));
-      if (theirs('skills')) meta.put(mergeSkills(skills, theirs('skills')));
-      if (theirs('site')) meta.put(mergeSite(tidySite(site), lists));
+      const add = (id, put) => { const theirs = b.meta.find((m) => m.id === id); if (theirs) meta.put({ ...put(mine[id], theirs), id }); };
+      add('hours', (a, o) => mergeHours(a, tidyHours(o)));
+      add('skills', mergeSkills);
+      add('site', (a) => mergeSite(tidySite(a), lists));
+      add('record', mergeRecord);
+      // These are one of a kind, so the backup's is used only where this phone has none yet.
+      add('settings', (a, o) => ({ ...a, weekStart: mine.hours.list.length ? a.weekStart : o.weekStart ?? a.weekStart, opening: a.opening && a.opening !== 'day' ? a.opening : o.opening || 'day' }));
+      add('kit', (a, o) => (Array.isArray(a.list) ? a : o));
+      add('live', (a, o) => (a.cfg ? a : o));
+      add('night', (a, o) => (a.names.length || a.rounds.length ? a : o));
+      add('tools', (a, o) => ({ ...o, ...a }));
     }
   });
 }

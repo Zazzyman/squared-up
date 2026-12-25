@@ -1,12 +1,12 @@
 // Backup and restore, a few settings, and where the numbers come from.
 
-import { S, countChange, flush, forgetPhotoUrls, load, save, today } from './state.js';
+import { S, countChange, flush, forgetPhotoUrls, load, save, tellOthers, today } from './state.js';
 import { eraseAll, makeBackup, readBackup, restore } from './store.js';
 import { ask, btn, canShare, card, h, hand, icon, msg, nav, note, pickList, rows, sheet, toast } from './ui.js';
 import { SOURCES } from './sources.js';
 import { tour } from './scenes.js';
 
-export const VERSION = '3.4.1';
+export const VERSION = '3.5.0';
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const keepSettings = () => { save('meta', S.settings); countChange(); };
@@ -66,10 +66,12 @@ async function pickBackup(e) {
   try { b = readBackup(await file.text()); } catch (err) { sheet('Could not use that file', () => h('p', {}, err.message)); return; }
   const made = b.created && !Number.isNaN(Date.parse(b.created)) ? new Date(b.created).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) : 'an unknown date';
   const run = async (replace, close) => {
-    if (replace && (S.jobs.length || S.matches.length || S.hours.list.length) && !(await ask('Replace everything on this phone?', `${plural(S.jobs.length, 'job')}, ${plural(S.hours.list.length, 'day')} of hours and ${plural(S.matches.length, 'match')} here now will be erased and swapped for the backup. This cannot be undone.`, 'Replace everything'))) return;
+    const any = S.jobs.length || S.matches.length || S.hours.list.length || S.site.punch.length || S.site.air.length || Object.keys(S.skills.quiz).length || S.kit.list || S.night.names.length || S.live.cfg || Object.keys({ ...S.record.kept, ...S.record.jobs }).length;
+    if (replace && any && !(await ask('Replace everything on this phone?', `${plural(S.jobs.length, 'job')}, ${plural(S.hours.list.length, 'day')} of hours, ${plural(S.matches.length, 'match')}, and your lessons and lists here now will be erased and swapped for the backup. This cannot be undone.`, 'Replace everything'))) return;
     try {
       await flush();
-      await restore(b, replace, S.jobs, S.hours, S.skills, S.site);
+      await restore(b, replace, S);
+      tellOthers();
       forgetPhotoUrls();
       await load();
       if (replace) { S.backup.at = Date.parse(b.created) || 0; save('meta', S.backup); }
@@ -104,12 +106,12 @@ export function viewSettings() {
     title: 'Settings', back: '#/today',
     body: [
       backupCard(),
-      card('Hours', pickList(st, 'weekStart', 'The work week starts on', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => [String(i), d]), keepSettings), note('Ask your employer. Overtime counts from this day.')),
+      card('Hours', pickList(st, 'weekStart', 'The work week starts on', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => [String(i), d]), () => { keepSettings(); if (Object.keys(S.hours.ok).length) toast('Your weeks are cut in new places now. Check them against your pay stubs again.'); }), note('Ask your employer. Overtime counts from this day.')),
       card('Opening', pickList(st, 'opening', 'Play the opening', [['day', 'Once a day'], ['always', 'Every time'], ['off', 'Never']], keepSettings), btn('Watch the tour', () => tour('Done'), 'quiet wide', 'next')),
       !installed() && card('Home screen', steps()),
       card('About', h('a', { class: 'btn quiet wide', href: '#/settings/sources' }, 'Where the numbers come from'), h('a', { class: 'btn quiet wide', href: 'tests/index.html' }, 'Worked examples'), note(`Squared Up ${VERSION}. Works with no signal. Nothing you type is sent anywhere unless you share it. Directions opens the address in Maps.`)),
       btn('Erase everything', async () => {
-        if (await ask('Erase everything?', 'Every job, photo, match, lesson and all your hours on this phone will be gone for good. Make a backup first if you might want any of it.', 'Erase everything')) { await flush(); await eraseAll(); location.hash = '#/today'; location.reload(); }
+        if (await ask('Erase everything?', 'Every job, photo, match, lesson and all your hours on this phone will be gone for good. Make a backup first if you might want any of it.', 'Erase everything')) { await flush(); await eraseAll(); tellOthers(); location.hash = '#/today'; location.reload(); }
       }, 'bad wide', 'trash'),
     ],
   };

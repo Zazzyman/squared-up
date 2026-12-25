@@ -6,7 +6,7 @@ import { KIT } from './learn.js';
 import { uid } from './store.js';
 import { app, btn, card, checklist, dims, dropBtn, every, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, s, sheet, stack, tape, text, toast } from './ui.js';
 import { startJob } from './views-jobs.js';
-import { stayAwake } from './views-pickle.js';
+import { letSleep, stayAwake } from './views-pickle.js';
 import { air, angles, answer, bags, base, cartonTool, convert, doors, glue, layout, punch, roll, spacing, stairs, trips } from './views-site.js';
 
 // Each one: its address, its picture and its name. A name with a # goes to a page outside Tools.
@@ -75,7 +75,8 @@ export function checkTimers() {
 }
 export function startTimer(name, min) {
   try { sound ||= new AudioContext(); sound.resume(); } catch { /* no sound on this phone, so it only shows on the screen */ }
-  S.timers.list = [{ id: uid(), name: name.trim() || 'Timer', min, end: Date.now() + min * 6e4, rang: false }, ...S.timers.list].slice(0, 12);
+  let room = 11; // finished ones drop off the end. One that is still running never does
+  S.timers.list = [{ id: uid(), name: name.trim() || 'Timer', min, end: Date.now() + min * 6e4, rang: false }, ...S.timers.list.filter((x) => room-- > 0 || !x.rang)];
   save('meta', S.timers);
 }
 const QUICK = [['Mix', 3], ['Glue check', 15], ['Glue check', 30], ['Break', 30], ['Primer', 180]];
@@ -89,7 +90,7 @@ function timers() {
     nav.render(); scrollTo(0, 0);
   };
   const ownSheet = () => sheet('Your own timer', (close) => [text(own, 'name', 'What for', { ph: 'Second coat' }), number(own, 'min', 'Minutes', { unit: 'min', whole: true }), btn('Start it', () => { const m = Math.min(1440, num(own.min)); if (m) close(); start(own.name, m); }, 'main wide', 'timer')]);
-  if (t.list.some((x) => !x.rang)) stayAwake();
+  if (t.list.some((x) => !x.rang)) stayAwake(); else letSleep();
   return {
     title: 'Timers',
     body: [

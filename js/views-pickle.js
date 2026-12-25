@@ -91,12 +91,18 @@ export function viewPickleNew() {
   };
 }
 
-let wake;
+// The screen stays on while a match is being scored or a timer is running on the Timers screen.
+let wake, asking = false;
+export const needsScreen = () => location.hash === '#/pickleball/play' || (location.hash === '#/tools/timers' && S.timers.list.some((x) => !x.rang));
 export async function stayAwake() {
+  if (asking || (wake && !wake.released)) return;
+  asking = true;
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed right now, so the screen dims as usual */ }
+  asking = false;
+  if (!needsScreen()) letSleep(); // he left while it was asking
 }
 export function letSleep() { wake?.release().catch(() => {}); wake = undefined; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#/pickleball/play') stayAwake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && needsScreen()) stayAwake(); });
 
 /* ---------- keeping score ---------- */
 
@@ -104,13 +110,14 @@ let bump = null; // the team whose number just went up, so it can hop once
 export function viewPicklePlay() {
   const L = S.live;
   if (!L.cfg) return viewPickle();
-  if (!wake || wake.released) stayAwake();
+  stayAwake();
   const { cfg } = L, st = play(cfg, L.events), over = st.winner !== null, dbl = cfg.mode === 'doubles', two = dbl && cfg.scoring === 'sideout', sides = L.flip ? [1, 0] : [0, 1];
   const hop = bump;
   bump = null;
   const add = (e) => {
     L.events.push(e);
     save('meta', L);
+    flush(); // every point right away
     const now = play(cfg, L.events);
     if (e.k === 'r') bump = now.score[e.w] > st.score[e.w] ? e.w : null;
     navigator.vibrate?.(now.winner !== null ? [40, 60, 120] : 15);

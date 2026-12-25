@@ -39,7 +39,7 @@ export function layout() {
   const [a, b] = t.size ? t.size.split('x') : ['a', 'b'];
   const cut = (r) => (r.exact ? 'Full tiles, no cut' : flat(r.edge));
   return page('layout', 'Room layout',
-    () => { const q = now(); if (!q) return 'Type the room size'; const L = q.long, W = q.wide; return L.exact && W.exact ? ['No cuts', 'full tiles from wall to wall'] : [L.exact ? flat(W.edge) : W.exact || flat(L.edge) === flat(W.edge) ? flat(L.edge) : `${flat(L.edge)} and ${flat(W.edge)}`, 'cut tiles at the walls, the same on both sides']; },
+    () => { const q = now(); if (!q) return !t.size && inches(t.len) && inches(t.wid) ? 'Type the tile size' : 'Type the room size'; const L = q.long, W = q.wide; return L.exact && W.exact ? ['No cuts', 'full tiles from wall to wall'] : [L.exact ? flat(W.edge) : W.exact || flat(L.edge) === flat(W.edge) ? flat(L.edge) : `${flat(L.edge)} and ${flat(W.edge)}`, 'cut tiles at the walls, the same on both sides']; },
     card('The room', dims(t, 'len', 'Length'), dims(t, 'wid', 'Width')),
     card('The tile', pickList(t, 'size', 'Size', SIZES, redraw), !t.size && [dims(t, 'pl', 'Along the length'), dims(t, 'pw', 'Along the width')],
       a !== b && t.size && seg('Long side runs', [[false, 'Along the length'], [true, 'Along the width']], t.turn, (v) => { t.turn = v; redraw(); }), pickList(t, 'joint', 'Grout joint', JOINTS)),
@@ -266,7 +266,7 @@ export const punchOf = (jobId) => S.site.punch.filter((x) => (x.jobId || '') ===
 export const openPunch = (jobId) => { S.tools.punchJob = jobId; nav.go('#/tools/punch'); };
 
 export function punch() {
-  const jobs = S.jobs.filter((j) => j.status !== 'done' || punchOf(j.id).length), box = (S.tools.punch ||= { text: '', where: '' });
+  const jobs = S.jobs.filter((j) => j.status !== 'done' || j.id === S.tools.punchJob || punchOf(j.id).length), box = (S.tools.punch ||= { text: '', where: '' });
   if (S.tools.punchJob === undefined || (S.tools.punchJob && !jobs.some((j) => j.id === S.tools.punchJob))) S.tools.punchJob = todaysJobs(S.jobs, today()).now?.id || '';
   const at = S.tools.punchJob, list = punchOf(at), left = list.filter((x) => !x.done), name = jobs.find((j) => j.id === at)?.name || '';
   const add = () => {

@@ -3,7 +3,7 @@
 import { num } from './calc.js';
 import { roomScene, swatch } from './scenes.js';
 import { addDays, decimal, hm, shiftMinutes, weekOf, weekTotals, weeks } from './hours.js';
-import { DID, record } from './record.js';
+import { DID, keptFloors, record } from './record.js';
 import { S, countChange, save, today } from './state.js';
 import { uid } from './store.js';
 import { ask, btn, card, changed, every, field, fill, foldAs, h, hero, icon, live, msg, n, nav, note, numInput, pickList, picker, redraw, rows, stack, tape, text, tick, toast, toggle } from './ui.js';
@@ -16,17 +16,22 @@ const now = () => { const d = new Date(); return `${String(d.getHours()).padStar
 const siteOf = (e) => S.jobs.find((j) => j.id === e.jobId)?.name || e.site || 'No site';
 const running = () => S.hours.list.find((e) => e.start && !e.end);
 const edited = (e) => { e.at = Date.now(); };
-const tooLong = (e) => Date.now() - new Date(`${e.date}T${e.start}`) > 16 * 36e5;
+const since = (e) => Date.now() - new Date(`${e.date || today()}T${e.start}`);
+const tooLong = (e) => since(e) > 16 * 36e5;
+let begun = 0; // when Start work was tapped. Finish work shows up in the same spot, so a double tap would end the day right away
 export function hoursChanged(id) { const e = S.hours.list.find((x) => x.id === id); if (e) edited(e); keepHours(); }
 
 const add = (e) => { const x = { id: uid(), date: today(), start: '', end: '', lunch: '', jobId: '', site: '', public: false, note: '', did: [], ...e }; edited(x); S.hours.list.push(x); keepHours(); return x; };
 
 export function start(j) {
+  begun = Date.now();
   add({ start: now(), jobId: j?.id || '', site: j?.name || '', public: !!j?.public });
   nav.render();
   toast(`Started at ${clock(now())}`);
 }
 export function finish(e) {
+  if (Date.now() - begun < 2000) return;
+  e.date ||= today();
   if (tooLong(e)) { nav.go(`#/hours/${e.id}`); toast('That started a long time ago. Type the time you finished.'); return; }
   e.end = now();
   if (e.end === e.start && e.date === today()) { S.hours.list = S.hours.list.filter((x) => x !== e); keepHours(); nav.render(); toast('Under a minute, so nothing was saved'); return; }
@@ -47,7 +52,7 @@ export function clockButton(j) {
 export function punchClock(j) {
   const e = running(), t = weekTotals(S.hours.list, weekOf(today(), first()), first()), top = (...say) => h('div', { class: 'row' }, h('p', { class: 'grow' }, ...say), h('a', { class: 'more', href: '#/hours' }, 'My hours'));
   if (!e) return h('section', { class: 'punch' }, top('Off the clock'), h('div', { class: 'time' }, decimal(t.total), h('small', {}, `hours this week${t.over > 0 ? `, ${decimal(t.over)} over 40` : ''}`)), btn('Start work', () => start(j), 'main wide', 'clock'));
-  const face = h('span', {}), set = () => { const m = Math.max(0, Math.floor((Date.now() - new Date(`${e.date}T${e.start}`)) / 6e4)); face.textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const face = h('span', {}), set = () => { const m = Math.max(0, Math.floor(since(e) / 6e4)); face.textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   set();
   every(5000, set);
   return h('section', { class: 'punch' }, top(h('span', { class: 'live' }), siteOf(e) === 'No site' ? 'On the clock' : siteOf(e)), h('div', { class: 'time' }, face, h('small', {}, `since ${e.date === today() ? '' : `${shortDate(e.date)} `}${clock(e.start)}`)),
@@ -127,7 +132,7 @@ export function viewShift(e) {
     title: 'Hours', back: was === weekOf(today(), first()) ? '#/hours' : `#/hours/week/${was}`, finish: '#/hours', nonav: true,
     menu: ['Hours', [['Delete this day', 'trash', async () => { if (await ask('Delete these hours?', 'This cannot be undone.', 'Delete')) { S.hours.list = S.hours.list.filter((x) => x !== e); keepHours(); nav.go('#/hours'); } }, 'danger']]],
     body: [
-      card(null, picker(e, 'date', 'Day', 'date'), h('div', { class: 'two' }, picker(e, 'start', 'Started', 'time'), picker(e, 'end', 'Finished', 'time')),
+      card(null, picker(e, 'date', 'Day', 'date', { after: () => { if (!e.date && e.start && !e.end) { e.date = today(); redraw(); } } }), h('div', { class: 'two' }, picker(e, 'start', 'Started', 'time'), picker(e, 'end', 'Finished', 'time')),
         field('Unpaid break', numInput(e, 'lunch', { unit: 'min', whole: true, ph: '0', label: 'Unpaid break, minutes' }), 'Leave it blank if you were paid straight through.'),
         live(() => {
           const m = shiftMinutes(e);
@@ -152,7 +157,7 @@ export function viewShift(e) {
 
 const FLOOR_NAMES = { carpetTile: 'Carpet tile', vct: 'VCT', lvt: 'LVT', lvp: 'LVP', sheet: 'Sheet vinyl', carpet: 'Broadloom carpet', tile: 'Ceramic tile', hardwood: 'Hardwood', laminate: 'Laminate', other: 'No flooring picked' };
 export function viewRecord() {
-  const r = record(S.jobs, S.hours.list, S.record.kept), floors = Object.entries(r.floors).sort((a, b) => b[1] - a[1]), did = DID.filter(([k]) => r.did[k]).sort((a, b) => r.did[b[0]] - r.did[a[0]]);
+  const r = record(S.jobs, S.hours.list, keptFloors(S.record, S.jobs)), floors = Object.entries(r.floors).sort((a, b) => b[1] - a[1]), did = DID.filter(([k]) => r.did[k]).sort((a, b) => r.did[b[0]] - r.did[a[0]]);
   const most = Math.max(...floors.map(([, v]) => v), 1), days = Math.max(...Object.values(r.did), 1);
   const line = (v, top) => fill(Math.max(0.02, v / top));
   const words = ['My flooring record', '', `${decimal(r.minutes)} hours over ${r.days} ${r.days === 1 ? 'day' : 'days'}, ${r.sites} ${r.sites === 1 ? 'site' : 'sites'}`, floors.length && `${n(r.sqft, 0)} sq ft of floor on jobs I helped with`, ...floors.map(([k, v]) => `- ${FLOOR_NAMES[k]}: ${n(v, 0)} sq ft`), did.length && '', did.length && 'Days on each kind of work', ...did.map(([k, t]) => `- ${t}: ${r.did[k]}`)].filter((x) => x !== 0 && x !== false).join('\n');

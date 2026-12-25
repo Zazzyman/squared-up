@@ -352,7 +352,7 @@ export function materialResult(m, job) {
     out.under = { wantSqft: want, rolls: cover ? up(want / cover) : 0, cover };
   }
   if (m.adh?.on) {
-    const rate = num(m.adh.rate), size = isBlank(m.adh.size) ? 1 : num(m.adh.size);
+    const rate = num(m.adh.rate), size = isBlank(m.adh.size) ? (['bag', 'tube'].includes(m.adh.unit) ? 1 : 0) : num(m.adh.size); // no pail size yet, so gallons only
     out.adh = { amount: rate ? net / rate : 0, packs: rate && size ? up(net / (rate * size)) : 0, rate, size };
   }
   const groups = {};

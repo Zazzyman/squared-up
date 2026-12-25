@@ -37,15 +37,24 @@ export function floorsDown(j) {
 }
 export const addUp = (a = {}, b = {}) => { const out = { ...a }; for (const [k, v] of Object.entries(b)) if (Number.isFinite(v)) out[k] = (out[k] || 0) + v; return out; };
 
-// kept holds the floors from jobs he deleted, so clearing out old jobs does not shrink his record.
+// The floors from jobs he deleted, so clearing out old jobs does not shrink his record. They are kept by job, so one that comes back from a backup is not counted twice.
+// rec.kept is a single total from before version 3.5.
+export const keptFloors = (rec, jobs) => Object.entries(rec?.jobs || {}).reduce((t, [id, f]) => (jobs.some((j) => j.id === id) ? t : addUp(t, f)), addUp({}, rec?.kept));
+export function mergeRecord(a, b) {
+  const kept = { ...a?.kept };
+  for (const [k, v] of Object.entries(b?.kept || {})) if (Number.isFinite(v)) kept[k] = Math.max(kept[k] || 0, v); // mostly the same floors, so they are not added together
+  return { ...b, ...a, id: 'record', kept, jobs: { ...b?.jobs, ...a?.jobs } };
+}
+
 export function record(jobs, shifts, kept = {}) {
   const floors = jobs.reduce((t, j) => addUp(t, floorsDown(j)), addUp({}, kept));
   const done = shifts.filter((e) => e.date && shiftMinutes(e) > 0), did = {};
   for (const [k] of DID) { const days = new Set(done.filter((e) => Array.isArray(e.did) && e.did.includes(k)).map((e) => e.date)).size; if (days) did[k] = days; }
+  const names = new Map(jobs.map((j) => [j.id, j.name])); // the name the job has now, so renaming it does not make a second site
   return {
     floors, sqft: Object.values(floors).reduce((a, b) => a + b, 0), did,
     minutes: done.reduce((t, e) => t + shiftMinutes(e), 0), days: new Set(done.map((e) => e.date)).size,
-    sites: new Set(done.map((e) => (e.site || '').trim().toLowerCase() || e.jobId).filter(Boolean)).size,
+    sites: new Set(done.map((e) => (names.get(e.jobId) || e.site || '').trim().toLowerCase() || e.jobId).filter(Boolean)).size,
   };
 }
 

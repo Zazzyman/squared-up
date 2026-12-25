@@ -84,6 +84,11 @@ example('Boxes', "VCT, 40' x 30', 10% waste plus 2% attic stock, 45 sq ft carton
   '1,200 x 1.12 = 1,344. 1,344 / 45 = 29.87, so 30 cartons. Adhesive: 1,200 / 285 = 4.21 gal, so 2 pails.',
   [['Cartons', r.boxes, 30], ['Gallons', r.adh.amount, 4.2105], ['Pails', r.adh.packs, 2]]);
 
+const noPail = jobOf([room({ len: d(40), wid: d(25) })], { kind: 'vct', waste: '0', box: '45', adh: { on: true, rate: '200', unit: 'gallon', size: '' } });
+const glueLine = orderItems(noPail).find((x) => x.key.endsWith(':a'));
+example('Boxes', 'Adhesive with no pail size typed yet', '1,000 / 200 = 5 gallons. It does not guess how many pails that is.',
+  [['Gallons', C.materialResult(noPail.materials[0], noPail).adh.amount, 5], ['Pails', C.materialResult(noPail.materials[0], noPail).adh.packs, 0], ['On the list', glueLine.qty, '5 gallons'], ['What it says', glueLine.detail, 'Pail size not typed yet']]);
+
 r = result([room({ len: d(10), wid: d(9) })], { kind: 'tile', waste: '0', box: '15' });
 example('Boxes', 'Exactly full boxes do not round up', '90 / 15 = 6 boxes, not 7.', [['Boxes', r.boxes, 6]]);
 
@@ -323,6 +328,13 @@ const worked = [{ id: '1', date: '2026-12-21', start: '07:00', end: '15:30', lun
 const mine = R.record([crewJob], worked, { vct: 250 });
 example('Progress', 'My record', 'Floors: 600 carpet tile, 400 VCT, and 250 VCT kept from a job he deleted = 1,250. Hours: 8 + 2 + 5 + 1 = 16 on 3 days at 2 sites. Two shifts on one day are one day of carpet tile. A day with no finish time does not count yet.',
   [['Square feet', mine.sqft, 1250], ['VCT', mine.floors.vct, 650], ['Hours', mine.minutes / 60, 16], ['Days', mine.days, 3], ['Sites', mine.sites, 2], ['Days of carpet tile', mine.did.carpetTile, 1], ['Days of cove base', mine.did.cove ?? 0, 0]]);
+const gone = { kept: { vct: 250 }, jobs: { a: { vct: 400, carpetTile: 600 }, z: { lvt: 90 } } };
+const joined = R.mergeRecord({ kept: { vct: 250 }, jobs: { z: { lvt: 90 } } }, { kept: { vct: 200, wood: 50 }, jobs: { y: { cove: 5 } } });
+example('Progress', 'A deleted job that comes back from a backup counts once', 'Deleted: job a with 1,000 sq ft and job z with 90, on top of 250 from before. All gone: 1,340. With job a back on the list it is counted there, so 340 stays.',
+  [['All deleted', R.record([], [], R.keptFloors(gone, [])).sqft, 1340], ['Job a is back', R.record([], [], R.keptFloors(gone, [crewJob])).sqft, 340], ['With its own floors', R.record([crewJob], [], R.keptFloors(gone, [crewJob])).sqft, 1340],
+    ['VCT after adding a backup', joined.kept.vct, 250], ['Wood only in the backup', joined.kept.wood, 50], ['Deleted jobs from both', Object.keys(joined.jobs).sort().join(), 'y,z'], ['A record from an older version', R.record([], [], R.keptFloors({ kept: { vct: 7 } }, [])).sqft, 7]]);
+const renamed = R.record([tidyJob({ id: 'q', name: 'Oak School gym' })], [{ date: '2026-12-21', start: '07:00', end: '08:00', site: 'Oak School', jobId: 'q' }, { date: '2026-12-22', start: '07:00', end: '08:00', site: 'Oak School gym', jobId: 'q' }]);
+example('Progress', 'Renaming a job does not make a second site', 'Two days on the same job, one saved under its old name, are one site.', [['Sites', renamed.sites, 1]]);
 const dated = (id, date, more = {}) => tidyJob({ id, date, status: 'scheduled', ...more });
 const now = R.todaysJobs([dated('later', '2026-12-30'), dated('soon', '2026-12-28', { time: '07:00' }), dated('early', '2026-12-23', { time: '06:00' }), dated('on', '2026-12-21', { dateEnd: '2026-12-28', status: 'progress' }), dated('over', '2026-12-23', { status: 'done' }), dated('gone', '2026-12-20'), dated('blank', '')], '2026-12-23');
 example('Progress', "Today's job on December 23", 'The job in progress from December 21 to 28 comes first, then the one that starts at 6 today. Finished, past and undated jobs stay out. The next one is December 28.',

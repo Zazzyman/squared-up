@@ -5,7 +5,7 @@ import { hm, shiftMinutes } from './hours.js';
 import { floorDown, roomScene, swatch } from './scenes.js';
 import { STAGES, jobProgress, nextStage, stageName, stageNo } from './record.js';
 import { roomSketch, roomThumb } from './sketch.js';
-import { S, addJob, copyJob, copyRoom, newJob, removeJob, removePhoto, today } from './state.js';
+import { S, addJob, copyJob, copyRoom, newJob, removeJob, removePhoto, today, touch } from './state.js';
 import { STATUSES, uid } from './store.js';
 import { ask, btn, card, changed, checklist, dims, dropBtn, field, fill, fold, foldAs, h, hero, handPhotos, icon, iconBtn, live, msg, n, nav, note, numInput, number, openFold, photoGrid, pickList, picker, redraw, seg, stack, tape, text, toast, toggle } from './ui.js';
 import { clockButton } from './views-hours.js';
@@ -136,12 +136,12 @@ function stageRow(j, r) {
   const no = stageNo(r), g = roomGeo(r);
   return h('div', { class: 'stage' }, h('a', { class: 'tap', href: `#/job/${j.id}/measure/${r.id}` }, h('span', { class: 'grow' }, h('b', {}, roomLabel(r)), h('span', { class: 'sub' }, g.area ? `${n(g.sqft, 0)} sq ft` : 'Needs a size'))),
     h('button', { type: 'button', 'aria-label': `${roomLabel(r)}: ${stageName(r)}. Tap to change it to ${STAGES.find(([k]) => k === nextStage(r))[1]}.`, onclick: () => {
-      const was = r.stage || '', before = jobProgress(j);
+      const was = r.stage || '', stood = j.status, before = jobProgress(j);
       r.stage = nextStage(r);
       if (j.status === 'scheduled' && r.stage) j.status = 'progress';
       redraw();
       lastRoom(j, before);
-      toast(`${roomLabel(r)}: ${stageName(r)}`, 'Undo', () => { r.stage = was; redraw(); });
+      toast(`${roomLabel(r)}: ${stageName(r)}`, 'Undo', () => { r.stage = was; j.status = stood; touch(j); nav.render(); }); // it can be tapped from another screen
     } }, h('span', {}, h('span', { class: `steps ${no === 3 ? 'all' : ''}`, 'aria-hidden': 'true' }, [1, 2, 3].map((k) => h('i', { class: no >= k ? 'on' : '' }))), stageName(r))));
 }
 
@@ -152,7 +152,7 @@ export function viewJob(j) {
     title: j.name || 'Untitled job',
     menu: [j.name || 'This job', [
       over ? ['Not done after all', 'undo', () => { j.status = p.started ? 'progress' : 'scheduled'; redraw(); toast('Back on the list'); }] : ['Mark job done', 'check', () => { j.status = 'done'; redraw(); toast('Job marked done'); }],
-      ['Copy job', 'copy', async () => { const c = await copyJob(j); nav.go(`#/job/${c.id}`); toast('Copied, without photos, tests, questions or dates'); }],
+      ['Copy job', 'copy', async () => { const c = await copyJob(j); nav.go(`#/job/${c.id}`); toast('Copied, without photos, tests, questions, lots or dates'); }],
       ['Delete job', 'trash', async () => {
         if (await ask(`Delete ${j.name || 'this job'}?`, 'Its measurements, notes, punch list and photos will be erased from this phone. Your hours and your record stay. This cannot be undone.', 'Delete job')) { await removeJob(j); nav.go('#/jobs'); toast('Job deleted'); }
       }, 'danger']]],
