@@ -6,7 +6,7 @@ import { ask, btn, canShare, card, h, hand, icon, msg, nav, note, pickList, rows
 import { SOURCES } from './sources.js';
 import { tour } from './scenes.js';
 
-export const VERSION = '3.5.0';
+export const VERSION = '3.5.1';
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const keepSettings = () => { save('meta', S.settings); countChange(); };

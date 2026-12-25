@@ -24,39 +24,76 @@ export const whenSaveFails = (fn) => { onError = fn; };
 
 /* The app can be open in two windows. Each one leaves a mark when it saves, and the other reads everything again when it sees a new mark. */
 export const MARK = 'squared-up-saved';
-let seen = '';
+let seen = '', behind = false; // behind: the other window saved something that is not on this screen yet
 const mark = () => { try { return localStorage.getItem(MARK) || ''; } catch { return ''; } };
-export function tellOthers() { try { const m = uid(); localStorage.setItem(MARK, m); seen = m; } catch { /* no way to tell them, so each window keeps to itself */ } }
-export async function catchUp() {
-  if (mark() === seen) return false;
-  if (waiting.size) await flush();
-  await load();
-  return true;
+export function tellOthers() { try { if (mark() !== seen) behind = true; const m = uid(); localStorage.setItem(MARK, m); seen = m; } catch { /* no way to tell them, so each window keeps to itself */ } }
+let catching = null;
+export function catchUp(told) { if (told) behind = true; return catching ||= catchAll().finally(() => { catching = null; }); }
+async function catchAll() {
+  let news = false;
+  for (let i = 0; i < 40 && (behind || mark() !== seen); i++) {
+    await flush();
+    await writing;
+    if (waiting.size) return news; // it could not be saved, so what he typed stays here
+    behind = false;
+    const at = edits, read = await readAll();
+    if (at !== edits) { behind = true; continue; } // he changed something while it was reading, so that is saved first
+    take(read);
+    news = true;
+  }
+  return news;
 }
 
-export async function load() {
-  seen = mark();
-  const [jobs, matches, meta] = await Promise.all([all('jobs'), all('matches'), all('meta')]);
-  S.jobs = jobs.map(tidyJob);
-  S.matches = matches;
-  const start = fresh(); // so nothing from before a restore stays on the screen
-  Object.assign(S, start);
-  for (const m of meta) if (Object.hasOwn(start, m.id)) S[m.id] = { ...S[m.id], ...m };
-  S.hours = tidyHours(S.hours);
-  if (!S.skills.quiz || typeof S.skills.quiz !== 'object') S.skills.quiz = {};
-  S.site = tidySite(S.site);
-  if (!Array.isArray(S.night.names) || !Array.isArray(S.night.rounds)) S.night = fresh().night;
-  S.timers.list = Array.isArray(S.timers.list) ? S.timers.list.filter((t) => t?.id && Number.isFinite(t.end)) : [];
+const readAll = async () => { const now = mark(), [jobs, matches, meta] = await Promise.all([all('jobs'), all('matches'), all('meta')]); return { now, jobs, matches, meta }; };
+export async function load() { take(await readAll()); }
+function take({ now, jobs, matches, meta }) {
+  seen = now;
+  into(S.jobs, jobs.map(tidyJob));
+  into(S.matches, matches);
+  const next = fresh(); // so nothing from before a restore stays on the screen
+  for (const m of meta) if (Object.hasOwn(next, m.id)) next[m.id] = { ...next[m.id], ...m };
+  next.hours = tidyHours(next.hours);
+  if (!next.skills.quiz || typeof next.skills.quiz !== 'object') next.skills.quiz = {};
+  next.site = tidySite(next.site);
+  if (!Array.isArray(next.night.names) || !Array.isArray(next.night.rounds)) next.night = fresh().night;
+  next.timers.list = Array.isArray(next.timers.list) ? next.timers.list.filter((t) => t?.id && Number.isFinite(t.end)) : [];
+  for (const k of Object.keys(next)) into(S[k], next[k]);
+}
+// Puts what was read into the objects already in use. A photo still being added, an open sheet and an Undo then keep hold of the real thing.
+const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+export function into(old, now) {
+  if (Array.isArray(old) && Array.isArray(now)) {
+    const was = [...old], byId = new Map(was.filter((x) => x?.id).map((x) => [x.id, x]));
+    old.length = 0;
+    now.forEach((x, i) => {
+      const same = x?.id ? byId.get(x.id) : plain(was[i]) && !was[i].id ? was[i] : undefined;
+      if (x?.id) byId.delete(x.id);
+      old.push(same ? into(same, x) : x);
+    });
+    return old;
+  }
+  if (plain(old) && plain(now)) {
+    for (const k of Object.keys(old)) if (!Object.hasOwn(now, k)) delete old[k];
+    for (const k of Object.keys(now)) old[k] = into(old[k], now[k]);
+    return old;
+  }
+  return now;
 }
 
 const waiting = new Map();
-let timer;
+let timer, edits = 0, writing = Promise.resolve(); // writing: everything still on its way to the disk
 export function save(store, value) {
+  edits++;
   waiting.set(`${store}/${value.id}`, [store, value]);
   clearTimeout(timer);
   timer = setTimeout(flush, 250);
 }
-export async function flush() {
+export function flush() {
+  const now = send();
+  writing = Promise.all([writing, now]);
+  return now;
+}
+async function send() {
   clearTimeout(timer);
   const batch = [...waiting];
   waiting.clear();
@@ -126,10 +163,15 @@ export function copyRoom(j, r) {
 }
 
 export async function removeJob(j) {
+  edits++;
   S.jobs = S.jobs.filter((x) => x !== j);
   waiting.delete(`jobs/${j.id}`);
   const down = floorsDown(j);
-  if (Object.keys(down).length) { S.record.jobs = { ...S.record.jobs, [j.id]: down }; save('meta', S.record); }
+  if (Object.keys(down).length || S.record.jobs?.[j.id]) {
+    const { [j.id]: before, ...others } = S.record.jobs || {}; // before: from the last time this job was deleted
+    S.record.jobs = Object.keys(down).length ? { ...others, [j.id]: down } : others;
+    save('meta', S.record);
+  }
   await del('jobs', j.id);
   for (const e of S.hours.list) if (e.jobId === j.id) { e.site = j.name || e.site; save('meta', S.hours); } // the hours worked there stay
   const fixes = S.site.punch.filter((x) => x.jobId === j.id);

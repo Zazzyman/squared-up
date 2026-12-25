@@ -211,6 +211,7 @@ export function toast(message, action, run, keep) {
 
 /* ---------- photos ---------- */
 
+const grids = new WeakMap(); // the newest grid for each list, so photos that finish after the screen was drawn again still show
 export function photoGrid(list, label) {
   const box = h('div', { class: 'photos' }), keep = onChange; // saves what these photos belong to, whatever screen is open by then
   const draw = () => {
@@ -227,9 +228,9 @@ export function photoGrid(list, label) {
     try {
       const bad = await addPhotos(files, list, keep);
       refresh();
-      draw();
+      grids.get(list)();
       toast(bad ? `${bad} of ${files.length} could not be read. The rest were added.` : files.length === 1 ? 'Photo added' : 'Photos added');
-    } catch { refresh(); draw(); toast('No room to save that photo. Make a backup, then free up space on the phone.'); }
+    } catch { refresh(); grids.get(list)(); toast('No room to save that photo. Make a backup, then free up space on the phone.'); }
   };
   const view = (id, i) => sheet(`${label} photo ${i + 1}`, (close) => {
     const img = h('img', { alt: '' });
@@ -239,6 +240,7 @@ export function photoGrid(list, label) {
       if (await ask('Delete this photo?', 'This cannot be undone.', 'Delete photo')) { await removePhoto(id, list); keep(); refresh(); draw(); }
     }, 'bad wide', 'trash')];
   });
+  grids.set(list, draw);
   draw();
   return box;
 }

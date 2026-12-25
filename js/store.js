@@ -145,7 +145,7 @@ export function restore(b, replace, mine) {
       // These are one of a kind, so the backup's is used only where this phone has none yet.
       add('settings', (a, o) => ({ ...a, weekStart: mine.hours.list.length ? a.weekStart : o.weekStart ?? a.weekStart, opening: a.opening && a.opening !== 'day' ? a.opening : o.opening || 'day' }));
       add('kit', (a, o) => (Array.isArray(a.list) ? a : o));
-      add('live', (a, o) => (a.cfg ? a : o));
+      add('live', (a, o) => (a.cfg || (o.cfg && [...mine.matches, ...b.matches].some((m) => m.date === o.started)) ? a : o)); // that match was finished later
       add('night', (a, o) => (a.names.length || a.rounds.length ? a : o));
       add('tools', (a, o) => ({ ...o, ...a }));
     }

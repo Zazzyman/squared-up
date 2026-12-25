@@ -131,9 +131,16 @@ try {
   await load();
   await Promise.race([document.fonts?.load('20px Cut', '0'), new Promise((ok) => { setTimeout(ok, 900); })]).catch(() => {}); // the drawn tape needs the numbers ready
   addEventListener('hashchange', go);
-  const sync = async () => { if (await catchUp().catch(() => false)) { document.querySelectorAll('dialog:not(.cut)').forEach((d) => d.close()); nav.render(); } };
-  addEventListener('storage', (e) => { if (e.key === MARK) sync(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  // The other window saved something. While he is typing in a box, the screen waits until he is done with it.
+  let typing = null;
+  const show = () => {
+    const at = document.activeElement;
+    if (!view.contains(at) || !at.matches('input:not([type=file], [type=checkbox], [type=radio]), textarea, select')) { typing = null; nav.render(); return; }
+    if (typing !== at) { typing = at; at.addEventListener('blur', () => setTimeout(() => { if (typing === at) { typing = null; show(); } }, 400), { once: true }); }
+  };
+  const sync = async (told) => { if (await catchUp(told).catch(() => false)) show(); };
+  addEventListener('storage', (e) => { if (e.key === MARK) sync(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(false); });
   picturesReady(0); // starts building them
   go();
   welcome().finally(lift);
@@ -151,7 +158,11 @@ if ('serviceWorker' in navigator) {
   const reg = await navigator.serviceWorker.register('sw.js').catch(() => null);
   let ready = null; // offered again on the next screen if another message took its place
   addEventListener('hashchange', () => { if (ready && !document.getElementById('toast')?.childElementCount) offer(ready); });
-  const offer = (w) => { ready = w; toast('A new version is ready.', 'Update', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }, true); };
+  const offer = (w) => { ready = w; toast('A new version is ready.', 'Update', () => {
+    if (w.state !== 'installed') { location.reload(); return; } // another window already updated
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    w.postMessage('go');
+  }, true); };
   if (reg?.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
   // A phone can keep the app open for days, so look for a new version when he comes back to it.
   let looked = Date.now();

@@ -99,12 +99,12 @@ export function viewJobs() {
 /* ---------- a new job ---------- */
 
 // Nothing goes on the list until he taps Save. What he typed waits here if he looks at something else first.
-let draft = null;
-export const startJob = (more) => { draft = newJob(more); nav.go('#/job/new'); };
+let draft = null, blank = '';
+export const startJob = (more) => { draft = newJob(more); blank = ''; nav.go('#/job/new'); };
 
 const PUBLIC = ['Public job', 'A school, town or state building. Overtime can work differently.'];
 export function viewNewJob() {
-  if (!draft || !(draft.name.trim() || draft.rooms.length)) draft = newJob();
+  if (!draft || JSON.stringify(draft) === blank) { draft = newJob(); blank = JSON.stringify(draft); } // nothing typed yet, so it starts with today's date
   const j = draft;
   const put = () => {
     if (!j.name.trim()) { toast('Type the site name first.'); document.querySelector('#view input')?.focus(); return; }
@@ -139,9 +139,10 @@ function stageRow(j, r) {
       const was = r.stage || '', stood = j.status, before = jobProgress(j);
       r.stage = nextStage(r);
       if (j.status === 'scheduled' && r.stage) j.status = 'progress';
+      const set = j.status;
       redraw();
       lastRoom(j, before);
-      toast(`${roomLabel(r)}: ${stageName(r)}`, 'Undo', () => { r.stage = was; j.status = stood; touch(j); nav.render(); }); // it can be tapped from another screen
+      toast(`${roomLabel(r)}: ${stageName(r)}`, 'Undo', () => { r.stage = was; if (j.status === set) j.status = stood; touch(j); nav.render(); }); // it can be tapped from another screen
     } }, h('span', {}, h('span', { class: `steps ${no === 3 ? 'all' : ''}`, 'aria-hidden': 'true' }, [1, 2, 3].map((k) => h('i', { class: no >= k ? 'on' : '' }))), stageName(r))));
 }
 
