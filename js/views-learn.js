@@ -1,7 +1,8 @@
 // Learn: a floor he fills in one lesson at a time. When to stop, how each job goes, practice, and New Jersey's rules.
 
 import { coveScene, learnFloor, lessonDown, roomScene, swatch } from './scenes.js';
-import { CALLS, CHECKED, GUIDES, NEW_JERSEY, STOPS, WORDS } from './learn.js';
+import { toolPicture } from './gear.js';
+import { CALLS, CHECKED, GEAR, GEAR_FROM, GUIDES, NEW_JERSEY, STOPS, TOOLS, WORDS } from './learn.js';
 import { LESSONS, passed } from './record.js';
 import { S, touch } from './state.js';
 import { uid } from './store.js';
@@ -12,10 +13,10 @@ const from = (list) => foldAs('src', 'Where this comes from', null, false, h('ul
 
 // What each lesson looks like on the Learn floor.
 const LOOK = {
-  'old-floor': 'vct', dust: 'tile', gym: 'sheet', lifting: 'hardwood', prep: 'prep', 'carpet-tile': 'carpetTile', vct: 'vct', lvt: 'lvt', rolls: 'carpet', cove: 'tile',
+  'old-floor': 'vct', dust: 'tile', gym: 'sheet', lifting: 'hardwood', gear: 'laminate', prep: 'prep', 'carpet-tile': 'carpetTile', vct: 'vct', lvt: 'lvt', rolls: 'carpet', cove: 'tile',
   patterns: 'carpetTile', lay: 'laminate', tape: 'lvp', words: 'sheet', 'new-jersey': 'hardwood',
 };
-const NAMES = { patterns: 'Carpet tile patterns', lay: 'Lay the floor', tape: 'Read a tape', words: 'Words you will hear', 'new-jersey': 'Your pay and your rights' };
+const NAMES = { gear: 'Know the tools', patterns: 'Carpet tile patterns', lay: 'Lay the floor', tape: 'Read a tape', words: 'Words you will hear', 'new-jersey': 'Your pay and your rights' };
 const nameOf = (id) => NAMES[id] || [...STOPS, ...GUIDES].find((x) => x.id === id).title;
 const isIn = (id) => passed(S.skills, id);
 const floorNow = () => LESSONS.map((id) => [LOOK[id], isIn(id)]);
@@ -32,7 +33,7 @@ export function viewLearn() {
       h('h2', { class: 'sect' }, 'Stop and ask first'),
       stack(STOPS.map((x) => go(x.id, h('span', { class: 'art red' }, icon('stop')), x.title, x.about))),
       h('h2', { class: 'sect' }, 'How the job goes'),
-      stack(GUIDES.map((x) => go(x.id, swatch(LOOK[x.id], 2, 2), x.title, x.about))),
+      stack(go('gear', toolPicture('kicker', { class: 'art' }), 'Know the tools', `${TOOLS.length} your lead will ask for by name`), GUIDES.map((x) => go(x.id, swatch(LOOK[x.id], 2, 2), x.title, x.about))),
       h('h2', { class: 'sect' }, 'Practice'),
       stack(
         go('lay', swatch('laminate', 2, 2), 'Lay the floor', 'Get the order and the arrows right'),
@@ -52,7 +53,7 @@ export function viewLesson(id, tab) {
   if (id === 'lay') return viewLay(won);
   if (id === 'tape') return viewTape(won);
   if (tab === 'quiz' && LESSONS.includes(id)) return viewQuiz(id, nameOf(id), LOOK[id], won);
-  const v = id === 'words' ? wordsPage() : id === 'new-jersey' ? jerseyPage() : id === 'patterns' ? { title: 'Patterns', body: [...patternsBody(), from(INTERFACE)] } : stop ? stopPage(stop) : guide ? guidePage(guide) : null;
+  const v = id === 'gear' ? gearPage() : id === 'words' ? wordsPage() : id === 'new-jersey' ? jerseyPage() : id === 'patterns' ? { title: 'Patterns', body: [...patternsBody(), from(INTERFACE)] } : stop ? stopPage(stop) : guide ? guidePage(guide) : null;
   if (!v) return viewLearn();
   return { back: '#/learn', nonav: true, ...v, action: [btn(isIn(id) ? 'Quiz me again' : 'Quiz me', () => nav.go(`#/learn/${id}/quiz`), 'main', 'check')] };
 }
@@ -102,6 +103,17 @@ function layCard() {
     s('line', { class: 'seam', x1: 0, y1: y0, x2: 240, y2: y0 }), s('line', { class: 'seam', x1: x0, y1: 0, x2: x0, y2: 204 })),
   note('Blue dashes are the chalk lines. Each tile goes in where it can touch two others, so the rows stay straight.'), h('a', { class: 'btn wide', href: '#/learn/lay' }, icon('plus'), 'Practice it'));
 }
+
+/* ---------- the tools ---------- */
+
+const gearPage = () => ({
+  title: 'Know the tools',
+  body: [
+    GEAR.map(([title, list]) => [h('h2', { class: 'sect' }, title), stack(list.map(([id, name, use]) => h('div', { class: 'tap tool' }, toolPicture(id), h('span', { class: 'grow' }, h('b', {}, name), h('span', { class: 'sub' }, use)))))]),
+    note('Crews have their own names for some of these. If you are not sure, ask before you walk to the truck.'),
+    stack(from(GEAR_FROM)),
+  ],
+});
 
 /* ---------- words ---------- */
 

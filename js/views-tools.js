@@ -7,13 +7,13 @@ import { uid } from './store.js';
 import { app, btn, card, checklist, dims, dropBtn, every, h, icon, live, msg, n, nav, note, number, pickList, redraw, rows, s, sheet, stack, tape, text, toast } from './ui.js';
 import { startJob } from './views-jobs.js';
 import { stayAwake } from './views-pickle.js';
-import { air, angles, answer, base, cartonTool, convert, doors, glue, layout, punch, spacing, stairs } from './views-site.js';
+import { air, angles, answer, bags, base, cartonTool, convert, doors, glue, layout, punch, roll, spacing, stairs, trips } from './views-site.js';
 
 // Each one: its address, its picture and its name. A name with a # goes to a page outside Tools.
 const TOOLS = [
   ['Measure', [['math', 'math', 'Tape math'], ['convert', 'convert', 'Convert'], ['area', 'area', 'Add up areas']]],
   ['Lay it out', [['layout', 'layout', 'Room layout'], ['rows', 'rows', 'First and last row'], ['square', 'square', 'Is it square?'], ['spacing', 'spacing', 'Even spacing'], ['angles', 'angle', 'Angle cuts'], ['#/learn/patterns', 'turn', 'Tile patterns']]],
-  ['How much to bring', [['cartons', 'cartons', 'Cartons'], ['glue', 'glue', 'Glue'], ['base', 'base', 'Cove base'], ['stairs', 'stairs', 'Stairs'], ['doors', 'door', 'Doorways'], ['level', 'level', 'Leveler bags']]],
+  ['How much to bring', [['cartons', 'cartons', 'Cartons'], ['roll', 'roll', 'Off the roll'], ['glue', 'glue', 'Glue'], ['base', 'base', 'Cove base'], ['stairs', 'stairs', 'Stairs'], ['doors', 'door', 'Doorways'], ['level', 'level', 'Leveler bags'], ['bags', 'sack', 'Bags'], ['trips', 'cart', 'Cart trips']]],
   ['On the job', [['timers', 'timer', 'Timers'], ['punch', 'punch', 'Punch list'], ['air', 'air', 'Room air'], ['kit', 'bag', 'My bag'], ['#/hours', 'clock', 'My hours'], ['#/learn/words', 'book', 'Trade words']]],
 ];
 const QUICKEST = ['math', 'layout', 'cartons', 'glue', 'timers', 'convert', 'punch'];
@@ -28,7 +28,7 @@ export const viewTools = () => ({
 });
 
 export function viewTool(id) {
-  const make = { math, timers, area, square, rows: rowTool, level, kit, layout, cartons: cartonTool, glue, base, stairs, doors, convert, spacing, angles, air, punch }[id];
+  const make = { math, timers, area, square, rows: rowTool, level, kit, layout, cartons: cartonTool, roll, bags, trips, glue, base, stairs, doors, convert, spacing, angles, air, punch }[id];
   return make ? { back: '#/tools', nonav: true, ...make() } : viewTools();
 }
 

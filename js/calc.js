@@ -458,6 +458,13 @@ export function cartons(sqft, waste, box) {
   return { want, count, covers: count * box };
 }
 export const glueFor = (sqft, perGallon, pail) => { const gallons = perGallon ? sqft / perGallon : 0; return { gallons, pails: pail ? up(gallons / pail) : 0 }; };
+// Anything with a coverage number on the label.
+export const bagsFor = (sqft, covers, coats = 1) => { const want = sqft * Math.max(1, num(coats) || 1); return { want, bags: covers ? up(want / covers) : 0 }; };
+// Moving a stack: how many go on the cart at once, and how many trips.
+export function cartTrips(count, each, limit) {
+  const total = count * each, atOnce = each && limit ? Math.floor(limit / each + EPS) : 0;
+  return { total, atOnce: Math.min(atOnce, count), trips: atOnce ? up(count / atOnce) : 0, tooHeavy: each > 0 && limit > 0 && each > limit };
+}
 // walls and doors are feet. Base is cut from whole pieces, so waste goes on before the count.
 export function baseFor(walls, doors, waste, piece, tube) {
   const lf = Math.max(0, walls - doors), want = lf * (1 + num(waste) / 100);

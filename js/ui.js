@@ -28,6 +28,7 @@ const ICONS = {
   ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 8h.01M15 8h.01M12 12h.01M8 14h.01M16 14h.01M12 17h.01', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   layout: 'M4 4h16v16H4zM12 2v20M2 12h20', cartons: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9', glue: 'M6 8h12v12H6zM8 8V5h8v3M6 13h12', base: 'M6 4v11c0 3 2 5 5 5h9M10 4v9c0 2 1 3 3 3h7', stairs: 'M3 20v-5h5v-5h5V5h7M3 20h17V5', door: 'M6 21V3h12v18M3 21h18M15 12h.01',
   convert: 'M4 8h15l-4-4M20 16H5l4 4', spacing: 'M4 4v16M20 4v16M9.300 9v6M14.700 9v6M4 12h16', angle: 'M20 20H4L17 5M11 20a8 8 0 0 0-2.300-5.500', air: 'M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0M12 9v8', punch: 'M4 6l1.500 1.500L8.500 4.500M12 6h8M4 12l1.500 1.500 3-3M12 12h8M4 18l1.500 1.500 3-3M12 18h8',
+  roll: 'M8 5a5 5 0 1 0 0 10h13M8 5a5 5 0 0 1 5 5v5M8 8.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3M21 15v3', sack: 'M8 3h8l-1.500 3.500C18 9 19 13 18.500 17c-.3 2.500-1.500 4-3.500 4H9c-2 0-3.200-1.500-3.500-4C5 13 6 9 9.500 6.500zM9.500 6.500h5M9 14h6', cart: 'M3 4h3v12h14M9 5h10v8H9zM9 9h10M8.500 18a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600M17.500 18a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600',
   area: 'M4 4h16v16H4zM4 12h16M12 4v16', square: 'M5 4v15h15zM5 14h5v5', rows: 'M4 4h16v16H4zM4 7.500h16M4 12h16M4 16.500h16', level: 'M3 9c3-4 5 3 9 0s6-3 9 0M3 15h18M3 20h18',
   more: 'M5 12h.01M12 12h.01M19 12h.01', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', share: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', undo: 'M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4',
@@ -80,7 +81,7 @@ export function numInput(o, k, x = {}) {
 export const number = (o, k, label, x = {}) => field(label, numInput(o, k, x), x.hint);
 
 const FR16 = [[0, '+ 0'], ...Array.from({ length: 15 }, (_, i) => { let a = i + 1, b = 16; while (a % 2 === 0) { a /= 2; b /= 2; } return [(i + 1) / 16, `${a}/${b}`]; })];
-const FR = [[0, '+ 0'], [0.125, '⅛'], [0.25, '¼'], [0.375, '⅜'], [0.5, '½'], [0.625, '⅝'], [0.75, '¾'], [0.875, '⅞']];
+const FR = FR16.filter((_, i) => i % 2 === 0);
 export function dims(o, k, label, hint, fine) {
   o[k] ||= { ft: '', in: '', fr: 0 };
   const d = o[k];

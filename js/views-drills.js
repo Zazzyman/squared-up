@@ -3,6 +3,8 @@
 import { PATTERNS } from './floors.js';
 import { litTiles, patternPicture, roomScene } from './scenes.js';
 import { quizFor } from './quiz.js';
+import { toolPicture } from './gear.js';
+import { toolName } from './learn.js';
 import { keepScore, passMark, passed } from './record.js';
 import { S, countChange, save } from './state.js';
 import { LEVELS, markName, markSize, tapeQuestion } from './tape.js';
@@ -13,6 +15,10 @@ export const points = (list, cls = '') => h('ul', { class: `pts ${cls}` }, list.
 
 export const answerList = (q, picked, pick) => h('div', { class: 'answers list' }, q.options.map((t) => h('button', { type: 'button', disabled: picked !== null && picked !== undefined, 'aria-pressed': String(t === picked),
   class: picked === null || picked === undefined ? '' : t === q.right ? 'right' : t === picked ? 'wrong' : '', onclick: () => pick(t) }, t)));
+
+// Four tools to pick from. Their names show once he has picked.
+const pictureAnswers = (q, picked, pick) => h('div', { class: 'answers pics' }, q.options.map((t, i) => h('button', { type: 'button', disabled: picked !== null, 'aria-pressed': String(t === picked), 'aria-label': picked === null ? `Tool ${i + 1}` : toolName(t),
+  class: picked === null ? '' : t === q.right ? 'right' : t === picked ? 'wrong' : '', onclick: () => pick(t) }, toolPicture(t), h('span', {}, picked === null ? '' : toolName(t)))));
 
 /* ---------- quiz ---------- */
 
@@ -30,7 +36,7 @@ export function viewQuiz(id, title, floor, won) {
     return {
       title, back: `#/learn/${id}`, nonav: true,
       body: [hero(`${right} of ${of}`, got ? 'That tile is down. It is on your Learn floor.' : `${passMark(of)} right puts the tile down. Read it over and go again.`, roomScene(floor, right / of)),
-        card(null, h('div', { class: 'stack' }, run.list.map((q, i) => h('div', { class: 'row' }, h('span', { class: `tag ${run.marks[i] ? 'pass' : 'fail'}` }, run.marks[i] ? 'Right' : 'Missed'), h('span', { class: 'grow' }, q.ask))))),
+        card(null, h('div', { class: 'stack tally' }, run.list.map((q, i) => h('div', { class: 'row' }, h('span', { class: `tag ${run.marks[i] ? 'pass' : 'fail'}` }, run.marks[i] ? 'Right' : 'Missed'), h('span', { class: 'grow' }, q.ask))))),
         got ? btn('Go again', again, 'quiet wide', 'undo') : btn('Read it over', () => nav.go(`#/learn/${id}`), 'quiet wide', 'book')],
       action: [got ? btn('Back to Learn', () => nav.go('#/learn'), 'main', 'check') : btn('Try again', again, 'main', 'undo')],
     };
@@ -40,9 +46,9 @@ export function viewQuiz(id, title, floor, won) {
   return {
     title, back: `#/learn/${id}`, nonav: true, sub: `Question ${run.at + 1} of ${of}`,
     body: [
-      h('section', { class: 'hero' }, h('div', { class: 'pips', 'aria-hidden': 'true' }, run.list.map((_, i) => h('i', { class: i < run.marks.length ? (run.marks[i] ? 'right' : 'wrong') : i === run.at ? 'now' : '' })))),
-      card(null, h('p', { class: 'ask' }, q.ask), answerList(q, run.picked, pick)),
-      run.picked !== null && h('div', { role: 'status' }, msg(run.picked === q.right ? 'ok' : 'bad', `${run.picked === q.right ? 'Right.' : `It is: ${q.right}.`} ${q.why}`)),
+      h('section', { class: 'hero slim' }, h('div', { class: 'pips', 'aria-hidden': 'true' }, run.list.map((_, i) => h('i', { class: i < run.marks.length ? (run.marks[i] ? 'right' : 'wrong') : i === run.at ? 'now' : '' })))),
+      card(null, h('p', { class: 'ask' }, q.ask), (q.pics ? pictureAnswers : answerList)(q, run.picked, pick)),
+      run.picked !== null && h('div', { role: 'status' }, msg(run.picked === q.right ? 'ok' : 'bad', `${run.picked === q.right ? 'Right.' : q.pics ? `That is the ${toolName(run.picked).toLowerCase()}. The green one is right.` : `It is: ${q.right}.`} ${q.why}`)),
     ],
     action: run.picked === null ? null : [btn(run.at === of - 1 ? 'See how you did' : 'Next question', () => { const film = run.film; run.at++; run.picked = null; run.film = null; nav.render(); scrollTo(0, 0); film?.(); }, 'main', 'next')],
   };

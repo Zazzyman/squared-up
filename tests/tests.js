@@ -5,7 +5,8 @@ import { newConfig, play, standings } from '../js/pickle.js';
 import * as H from '../js/hours.js';
 import * as Q from '../js/quiz.js';
 import * as R from '../js/record.js';
-import { GUIDES, KIT, NEW_JERSEY, STOPS, WORDS, CALLS, guideFor } from '../js/learn.js';
+import { GEAR_FROM, GUIDES, KIT, NEW_JERSEY, STOPS, TOOLS, WORDS, CALLS, guideFor } from '../js/learn.js';
+import { drawn } from '../js/gear.js';
 import { gotState, orderItems, orderText } from '../js/order.js';
 import { jobSheetPdf, moisturePdf } from '../js/job-pdf.js';
 import { textWidth, wrap } from '../js/pdf.js';
@@ -225,7 +226,7 @@ example('Tape practice', 'Names of the marks', '52 sixteenths is 3 whole inches 
 
 /* ---------- lessons ---------- */
 
-const pages = [...STOPS, ...GUIDES], links = [...pages.flatMap((p) => p.from), ...NEW_JERSEY.flatMap((p) => p[2])];
+const pages = [...STOPS, ...GUIDES], links = [...pages.flatMap((p) => p.from), ...NEW_JERSEY.flatMap((p) => p[2]), ...GEAR_FROM];
 example('Lessons', 'Every page says where it came from', 'No page without a source, no broken link format, no two pages with one address, and a guide for each floor a helper lays on commercial jobs.',
   [['Pages with no source', pages.filter((p) => !p.from.length).length + NEW_JERSEY.filter((p) => !p[2].length).length, 0], ['Links that are not https', links.filter(([, u]) => !/^https:\/\/[\w.-]+\/\S*$/.test(u)).length, 0], ['Repeated addresses', pages.length - new Set(pages.map((p) => p.id)).size, 0],
     ['Floors without a guide', ['carpetTile', 'vct', 'lvt', 'lvp', 'sheet', 'carpet'].filter((k) => !guideFor(k)).length, 0], ['Repeated words', WORDS.length - new Set(WORDS.map(([w]) => w)).size, 0], ['Words in order', WORDS.every(([w], i) => !i || WORDS[i - 1][0].localeCompare(w, 'en', { sensitivity: 'base', ignorePunctuation: true }) <= 0), true],
@@ -244,6 +245,15 @@ example('New tools', 'Room layout with a 1/4 in. joint', 'Length 121: 9 full til
   [['Cut at the ends', q.long.edge, 11.375], ['Full tiles', q.long.full, 8], ['Both ways add up to the room', q.wide.edge * 2 + q.wide.full * 12 + (q.wide.full + 1) * 0.25, 97]]);
 q = C.cartons(300, '10', 48);
 example('New tools', 'Cartons: 300 sq ft, 10% waste, 48 sq ft a carton', '300 x 1.1 = 330. 330 / 48 = 6.875, so 7 cartons, which cover 336.', [['With waste', q.want, 330], ['Cartons', q.count, 7], ['They cover', q.covers, 336], ['No box size, no guess', C.cartons(300, '10', 0).count, 0], ['An exact fit is not rounded up', C.cartons(440, '10', 48.4).count, 10]]);
+q = C.bagsFor(480, 95);
+example('New tools', 'Bags: 480 sq ft at 95 sq ft a bag', '480 / 95 = 5.05, so 6 bags. Two coats is 960 / 95 = 10.1, so 11.', [['Bags', q.bags, 6], ['Two coats', C.bagsFor(480, 95, '2').bags, 11], ['Exactly 5 bags', C.bagsFor(475, 95).bags, 5], ['No label, no guess', C.bagsFor(480, 0).bags, 0]]);
+q = C.cartTrips(33, 42, 500);
+example('New tools', 'Cart trips: 33 cartons at 42 lb on a 500 lb cart', '500 / 42 = 11.9, so 11 at a time. 33 / 11 = 3 trips. 33 x 42 = 1,386 lb.', [['At a time', q.atOnce, 11], ['Trips', q.trips, 3], ['Pounds', q.total, 1386], ['34 cartons', C.cartTrips(34, 42, 500).trips, 4], ['One is too heavy', C.cartTrips(4, 55, 50).tooHeavy, true], ['Fits in one trip', C.cartTrips(4, 42, 500).trips, 1]]);
+{
+  const plan = (run) => C.rollPlan([{ id: 'r', kind: 'room', name: 'Room', shape: 'rect', len: C.dim(30), wid: C.dim(18), pieces: [], run }], { kind: 'carpet', rollWid: C.dim(12), trim: C.CUT_EXTRA, loss: 0 }), long = plan('len'), wide = plan('wid');
+  example('New tools', "Off the roll: 30' x 18' room, 12' carpet", "Along the length: one full width and one 6' 3\" fill, both 30' 3\" long, 60' 6\" off the roll with one 30' seam. Along the width: 12' + 12' + 6', three cuts of 18' 3\", 54' 9\" with two 18' seams.",
+    [['Along the length, inches', long.lengthIn, 726], ['Seam, feet', long.seamLF, 30], ['Square yards', long.orderSqyd, 80.6667], ['Along the width, inches', wide.lengthIn, 657], ['Seam, feet', wide.seamLF, 36]]);
+}
 q = C.glueFor(1500, 180, 4);
 example('New tools', 'Glue: 1,500 sq ft at 180 sq ft a gallon, 4 gallon pails', '1,500 / 180 = 8.33 gallons. 8.33 / 4 = 2.08, so 3 pails.', [['Gallons', q.gallons, 8.3333], ['Pails', q.pails, 3], ['No label, no guess', C.glueFor(1500, 0, 4).pails, 0]]);
 q = C.baseFor(64, 3, '10', 4, 50);
@@ -325,13 +335,19 @@ const tries = [R.keepScore(skills, 'vct', 3, 5, 1), R.keepScore(skills, 'vct', 4
 const both = R.mergeSkills({ quiz: { vct: { best: 4, of: 5 }, cove: { best: 5, of: 5 } } }, { quiz: { vct: { best: 5, of: 5 }, cove: { best: 2, of: 5 }, dust: { best: 5, of: 5 }, gym: { best: 1, of: 0 } } });
 example('Quizzes', 'Passing a lesson', 'One miss is fine: 4 of 5 passes and 3 of 5 does not. The best try is kept. Adding a backup keeps the better score of the two.',
   [['3 of 5', tries[0], false], ['4 of 5', tries[1], true], ['Still passed after a bad try', tries[2], true], ['Best kept', skills.quiz.vct.best, 4], ['VCT after adding a backup', both.quiz.vct.best, 5], ['Cove base after adding a backup', both.quiz.cove.best, 5], ['Lesson only in the backup', both.quiz.dust?.best, 5], ['Damaged score', both.quiz.gym === undefined, true]]);
-const asked = Object.values(Q.QUIZ).flat(), DRILLS = ['lay', 'tape', 'words'], day = (n) => H.addDays('2026-12-23', n);
+const asked = Object.values(Q.QUIZ).flat(), DRILLS = ['lay', 'tape', 'words', 'gear'], day = (n) => H.addDays('2026-12-23', n);
 const runs = Object.keys(Q.QUIZ).concat('words').flatMap((id) => Q.quizFor(id));
 example('Quizzes', 'The questions hold together', 'Every lesson has a quiz or a drill. Each question has three different answers and the right one is always on the screen. The question and the word of the day go through the whole list before one comes back.',
   [['Lessons with no quiz', R.LESSONS.filter((id) => !Q.QUIZ[id] && !DRILLS.includes(id)).length, 0], ['Quizzes with no lesson', Object.keys(Q.QUIZ).filter((id) => !R.LESSONS.includes(id)).length, 0], ['Quizzes under 4 questions', Object.values(Q.QUIZ).filter((l) => l.length < 4).length, 0],
     ['Questions without 3 different answers', asked.filter(([, a]) => a.length !== 3 || new Set(a).size !== 3).length, 0], ['Repeated questions', asked.length - new Set(asked.map(([a]) => a)).size, 0], ['Right answer missing', runs.filter((q) => !q.options.includes(q.right) || new Set(q.options).size !== 3).length, 0],
     ['Different questions in a full round', new Set(Array.from({ length: Q.QUESTION_COUNT }, (_, i) => Q.dayQuestion(day(i)).ask)).size, asked.length], ['Different words in a full round', new Set(Array.from({ length: WORDS.length }, (_, i) => Q.dayWord(day(i))[0])).size, WORDS.length],
     ['Same question all day', JSON.stringify(Q.dayQuestion('2026-12-25')) === JSON.stringify(Q.dayQuestion('2026-12-25')), true]]);
+
+const hands = Array.from({ length: 200 }, () => Q.quizFor('gear')).flat(), ids = TOOLS.map(([id]) => id);
+example('Quizzes', 'Hand me the right tool', 'Each question shows four different tools and one of them is the tool that was asked for. Every tool has a drawing, and over 200 rounds every tool gets asked for.',
+  [['Tools', TOOLS.length, 18], ['Repeated tools', ids.length - new Set(ids).size, 0], ['Tools with no drawing', ids.filter((id) => !drawn().includes(id)).length, 0], ['Drawings with no tool', drawn().filter((id) => !ids.includes(id)).length, 0],
+    ['Questions in a round', Q.quizFor('gear').length, 8], ['Questions without 4 different tools', hands.filter((q) => new Set(q.options).size !== 4).length, 0], ['Right answer missing', hands.filter((q) => !q.options.includes(q.right)).length, 0],
+    ['Question and answer that do not match', hands.filter((q) => q.ask !== `Hand me the ${TOOLS.find(([id]) => id === q.right)[1].toLowerCase()}.`).length, 0], ['Different tools asked for', new Set(hands.map((q) => q.right)).size, 18]]);
 
 const wins = (names, team, n = 11, mode = 'doubles') => ({ cfg: newConfig({ mode, scoring: 'rally', to: 11, bestOf: 1, names }), events: Array.from({ length: n }, () => ({ k: 'r', w: team })) });
 example('Pickleball', 'Standings', 'Al and Bo beat Cy and Di. Bo and Di beat Al and Cy. Cy beats Di in singles. A match that was not finished does not count. "al " is the same person as Al.',

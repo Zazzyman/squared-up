@@ -1,9 +1,9 @@
 // Materials: what the job takes, worked out from the measured rooms.
 
-import { KINDS, KIND_ORDER, PATTERNS, cutGroups, dim, ftIn, inches, isBlank, materialResult, patternWaste, roomGeo, roomQty, runDir, trimResult, trimRooms } from './calc.js';
+import { KINDS, KIND_ORDER, PATTERNS, dim, ftIn, inches, isBlank, materialResult, patternWaste, roomGeo, roomQty, runDir, trimResult, trimRooms } from './calc.js';
 import { swatch } from './scenes.js';
 import { guideFor } from './learn.js';
-import { roomSketch, shelfSketch } from './sketch.js';
+import { cutList, roomSketch, tightNotes } from './sketch.js';
 import { newMaterial, reuse, usedBefore } from './state.js';
 import { uid } from './store.js';
 import { ask, btn, card, changed, dims, drop, dropBtn, foldAs, h, icon, live, msg, n, nav, note, number, openFold, pickList, redraw, rows, seg, sheet, stack, tape, text, tile, toggle } from './ui.js';
@@ -140,7 +140,7 @@ function orderRows(m, r) {
   const p = r.plan;
   return [rows([p ? ['Needed', `${n(p.orderSqyd, 2)} sq yd`, true] : ['Needed', r.boxes ? boxes(m, r.boxes) : `${n(r.orderSqft)} sq ft`, true], p && ['Roll to cut', `${ftIn(p.lengthIn)} x ${ftIn(p.R)}`], ['Floor', `${n(r.netSqft)} sq ft`]]),
     !r.kind.roll && !r.boxes && msg('warn', 'Type the square feet per box, printed on the carton, to get a box count.'),
-    p?.tight.map((t) => msg('warn', t.spare > 0 ? `${t.label}: the roll leaves only ${ftIn(t.spare)} of extra width to trim. Measure that width again before you cut.` : `${t.label}: the roll is exactly as wide as the floor, so there is nothing to trim. Measure that width again before you cut.`)),
+    p && tightNotes(p),
     p?.tooWide.length > 0 && msg('bad', 'The stairs are wider than the roll. Pick a wider roll.'), p?.tooLong && msg('bad', 'One cut is longer than a full roll.')];
 }
 function allRows(m, r) {
@@ -185,7 +185,6 @@ function rollFields(m) {
 function seams(j, m) {
   const res = materialResult(m, j), p = res.plan;
   if (!res.netSqft) return note('Pick rooms that have measurements.');
-  const longest = Math.max(...p.shelves.map((x) => x.l), 1);
   return [
     ...res.rooms.filter((r) => r.kind !== 'stairs' && p.perRoom[r.id]?.main).map((r) => {
       const c = p.perRoom[r.id], dir = runDir(r);
@@ -195,7 +194,7 @@ function seams(j, m) {
         seg('Run the roll', [['len', 'Along the length'], ['wid', 'Along the width']], dir, pick),
         c.saveSqyd > 0.05 && h('div', { class: 'msg ok' }, `Running it the other way saves ${n(c.saveSqyd)} sq yd, with ${c.otherSeamLF ? `${n(c.otherSeamLF)} ft of seam` : 'no seam'}.`));
     }),
-    h('section', { class: 'part' }, h('h3', { class: 'h' }, 'Cut list'), h('ol', { class: 'cuts' }, cutGroups(p.shelves).map((g) => h('li', {}, h('b', {}, `${g.to > g.from ? `Cuts ${g.from} to ${g.to}, each` : `Cut ${g.from}:`} ${ftIn(p.R)} x ${ftIn(g.shelf.l)}`), shelfSketch(g.shelf, p.R, longest), h('span', { class: 'note' }, g.what)))), note('Pieces are never turned, so the pile runs one way. Rooms that meet in an opening should run the same direction. Seams should stay out of doorways, traffic turns and window light.')),
+    h('section', { class: 'part' }, h('h3', { class: 'h' }, 'Cut list'), cutList(p), note('Pieces are never turned, so the pile runs one way. Rooms that meet in an opening should run the same direction. Seams should stay out of doorways, traffic turns and window light.')),
   ];
 }
 

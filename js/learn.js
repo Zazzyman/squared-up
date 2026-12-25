@@ -145,6 +145,54 @@ export const GUIDES = [
 ];
 export const guideFor = (kind) => GUIDES.find((g) => g.kinds.includes(kind));
 
+/* ---------- the tools ---------- */
+
+// [id, what it is called, what it does]
+export const GEAR = [
+  ['Laying it out', [
+    ['chalk', 'Chalk line', 'Pull the string tight and snap it. It leaves a long straight line.'],
+    ['edge', 'Straightedge', 'A stiff metal bar. Cut along it, or lay it down to see if a floor is flat.'],
+    ['square', 'Carpenter square', 'An L of steel. It checks corners and marks square cuts.'],
+  ]],
+  ['Getting the floor ready', [
+    ['scraper', 'Floor scraper', 'Pushes old glue and drips off the slab. If the glue is black, stop and ask first.'],
+    ['paddle', 'Drill and paddle', 'Mixes leveler in a bucket. Water goes in first, then powder.'],
+    ['rake', 'Gauge rake', 'Pulls poured leveler out to one depth.'],
+    ['flat', 'Flat trowel', 'Smooth edges. Spreads patch over cracks and low spots.'],
+  ]],
+  ['Glue', [
+    ['notch', 'Notched trowel', 'The teeth set how much glue goes down. They wear, so check them often.'],
+    ['gun', 'Base gun', 'Squeezes cove base glue out of a big tube, a few beads at a time.'],
+  ]],
+  ['Cutting', [
+    ['knife', 'Utility knife', 'Cuts base, tile, carpet and cartons. Keep fresh blades on you.'],
+    ['cutter', 'Tile cutter', 'Pull the long handle down and it cuts a vinyl tile straight.'],
+    ['gouge', 'Top-set gouge', 'Shaves a groove in the back of cove base so it folds around a corner.'],
+  ]],
+  ['Carpet', [
+    ['kicker', 'Knee kicker', 'Bump the pad to hook carpet on the tack strip. It is not for stretching.'],
+    ['stretcher', 'Power stretcher', 'Long tubes with a pad at the end. This one does the stretching.'],
+    ['iron', 'Seam iron', 'Melts the tape under a seam. It gets very hot, so it always sits on its heat shield.'],
+    ['stair', 'Stair tool', 'Tucks carpet into the back of a step. Hit it with a rubber mallet.'],
+  ]],
+  ['Rolling', [
+    ['roller', 'Floor roller', 'Presses the floor into the glue. They come in 75 and 100 pounds, so ask which.'],
+    ['hand', 'Hand roller', 'Presses down cove base, and edges the big roller cannot reach.'],
+  ]],
+];
+export const TOOLS = GEAR.flatMap(([, list]) => list);
+export const toolName = (id) => TOOLS.find((t) => t[0] === id)[1];
+
+export const GEAR_FROM = [
+  ['CRI 104, sections 13 and 16 and the tool list', CRI104],
+  ['Crain, stair tools and mallets', 'https://craintools.com/other/cove-base-tools/other-carpet/stair-tools/'], ['Crain, seam irons', 'https://craintools.com/carpet/seaming/'],
+  ['Crain, tile cutters', 'https://craintools.com/vinyl/tile-cutters/'], ['Crain, floor rollers and hand rollers', 'https://craintools.com/vinyl/rollers/'], ['Crain, scrapers', 'https://craintools.com/tear-out/scrapers/'],
+  ['Armstrong VCT instructions', 'https://www.armstrongflooring.com/cdn/installation/afi/ArmstrongFlooringVCTInstall.pdf'],
+  ['Roppe vinyl wall base instructions', 'https://dp-assets-new.s3.amazonaws.com/assets/12292721/Installation_Vinyl_Wall_Base.pdf'],
+  ['ARDEX K 15 data sheet', ARDEX],
+  ['Laticrete leveler tools', 'https://ma.laticrete.com/our-products/concrete-and-substrate-preparation/resources/tools-and-sundries?sc_lang=en'],
+];
+
 /* ---------- words ---------- */
 
 export const WORDS = [

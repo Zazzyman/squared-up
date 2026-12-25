@@ -1,8 +1,8 @@
 // To-scale sketches drawn from the typed numbers: the room, its seams, and the cuts on the roll.
 
-import { ftIn, inches } from './calc.js';
+import { cutGroups, ftIn, inches } from './calc.js';
 import { swatch } from './scenes.js';
-import { h, s } from './ui.js';
+import { h, msg, s } from './ui.js';
 
 const pts = (p) => p.map((q) => q.join(',')).join(' ');
 
@@ -68,7 +68,7 @@ export function roomThumb(r, kind) {
   return h('span', { class: 'art thumb', 'aria-hidden': 'true' }, art);
 }
 
-export function shelfSketch(shelf, R, longest) {
+function shelfSketch(shelf, R, longest) {
   let y = 0;
   const k = Math.min(320 / longest, 120 / R); // every cut on the page is drawn to the same scale
   return s('svg', { class: 'shelf', width: shelf.l * k, height: R * k, viewBox: `0 0 ${shelf.l * k} ${R * k}`, 'aria-hidden': 'true' }, shelf.cols.map((c) => {
@@ -83,3 +83,10 @@ export function shelfSketch(shelf, R, longest) {
     });
   }));
 }
+
+// What to cut off the roll, in order, each cut drawn.
+export function cutList(p) {
+  const longest = Math.max(...p.shelves.map((x) => x.l), 1);
+  return h('ol', { class: 'cuts' }, cutGroups(p.shelves).map((g) => h('li', {}, h('b', {}, `${g.to > g.from ? `Cuts ${g.from} to ${g.to}, each` : `Cut ${g.from}:`} ${ftIn(p.R)} x ${ftIn(g.shelf.l)}`), shelfSketch(g.shelf, p.R, longest), h('span', { class: 'note' }, g.what))));
+}
+export const tightNotes = (p) => p.tight.map((t) => msg('warn', t.spare > 0 ? `${t.label}: the roll leaves only ${ftIn(t.spare)} of extra width to trim. Measure that width again before you cut.` : `${t.label}: the roll is exactly as wide as the floor, so there is nothing to trim. Measure that width again before you cut.`));

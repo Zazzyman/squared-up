@@ -106,8 +106,8 @@ export function swatch(kind, w = 2, high = 2, seed = 7) {
 
 /* ---------- the Learn floor ---------- */
 
-const COLS = 5, SIZE = 1.7, STEP = 1.84;
-const cell = (i) => { const col = i % COLS, row = Math.floor(i / COLS); return [(col - COLS / 2) * STEP + (STEP - SIZE) / 2, (2 - row) * STEP - 0.4]; };
+const COLS = 4, SIZE = 1.7, STEP = 1.84;
+const cell = (i) => { const col = i % COLS, row = Math.floor(i / COLS); return [(col - COLS / 2) * STEP + (STEP - SIZE) / 2, (row - 0.2) * STEP - 0.4]; }; // the first lessons are nearest
 function lessonPieces(kinds, isNew) {
   const out = [];
   let falling = 0;
@@ -119,8 +119,8 @@ function lessonPieces(kinds, isNew) {
   return { out, falling };
 }
 const learnSpec = (kinds, isNew = -1) => { const key = `learn-${kinds.map(([k, on]) => k + (on ? 1 : 0)).join()}-${isNew}`, { falling } = lessonPieces(kinds, isNew); return { key, list: () => lessonPieces(kinds, isNew).out, ground: 'slab', falling }; };
-// Where to stand so all five columns fit, whatever the shape of the picture.
-const stepBack = (c, fov, rise) => { const d = 1.7 + 4.75 / (Math.tan(fov / 2) * (c.width / c.height)); return [0, 1.5 - d * Math.cos(rise), d * Math.sin(rise)]; };
+// Where to stand so all four columns fit, whatever the shape of the picture.
+const stepBack = (c, fov, rise) => { const d = 1.7 + 4.1 / (Math.tan(fov / 2) * (c.width / c.height)); return [0, 1.5 - d * Math.cos(rise), d * Math.sin(rise)]; };
 export function learnFloor(kinds, label) {
   if (!can()) return h('div', { class: 'board', role: 'img', 'aria-label': label }, kinds.map(([k, on]) => h('span', {}, on && flat.swatch(k, 2, 2))));
   const spec = learnSpec(kinds);

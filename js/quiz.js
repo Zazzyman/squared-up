@@ -1,7 +1,7 @@
 // Questions for each lesson. Every answer comes from that lesson's page, which lists where it was read.
 // A question is [what is asked, [the right answer, wrong, wrong], why]. The screen shuffles the answers.
 
-import { WORDS } from './learn.js';
+import { TOOLS, WORDS } from './learn.js';
 
 export const QUIZ = {
   'old-floor': [
@@ -91,11 +91,19 @@ const shuffle = (list, random) => { const a = list.slice(); for (let i = a.lengt
 
 // Turns the raw questions into { ask, options, right, why }, in a new order each time.
 export const ready = ([ask, answers, why], random = Math.random) => ({ ask, why, right: answers[0], options: shuffle(answers, random) });
-export const quizFor = (id, random = Math.random) => (id === 'words' ? wordQuiz(8, random) : shuffle(QUIZ[id] || [], random).map((q) => ready(q, random)));
+export const quizFor = (id, random = Math.random) => (id === 'words' ? wordQuiz(8, random) : id === 'gear' ? toolQuiz(8, random) : shuffle(QUIZ[id] || [], random).map((q) => ready(q, random)));
 
 // What does this word mean? The wrong answers are other words' meanings.
 export function wordQuiz(count, random = Math.random) {
   return shuffle(WORDS, random).slice(0, count).map(([word, means]) => ready([`What is "${word}"?`, [means, ...shuffle(WORDS.filter(([w]) => w !== word), random).slice(0, 2).map(([, t]) => t)], ''], random));
+}
+
+// Hand me the right one. The answers are pictures, so right and options hold the tools' ids.
+export function toolQuiz(count, random = Math.random) {
+  return shuffle(TOOLS, random).slice(0, count).map(([id, name, use]) => ({
+    ask: `Hand me the ${name.toLowerCase()}.`, why: use, right: id, pics: true,
+    options: shuffle([id, ...shuffle(TOOLS.filter(([t]) => t !== id), random).slice(0, 3).map(([t]) => t)], random),
+  }));
 }
 
 // One question a day, the same one all day.

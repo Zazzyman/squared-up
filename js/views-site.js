@@ -1,11 +1,12 @@
 // The tools for the floor itself: layout, cartons, glue, base, stairs, doorways, converting, spacing, angles, the air log and the punch list.
 // Each one is a few boxes and one answer. Any number that depends on the product is typed in from its label.
 
-import { airCheck, baseFor, cartons, dim, diagonalTile, doorStrips, evenGaps, evenMarks, glueFor, inches, isBlank, miter, num, roomLayout, sixteenths, spacesUnder, stairsFor, taper } from './calc.js';
+import { CUT_EXTRA, KINDS, airCheck, bagsFor, baseFor, cartTrips, cartons, dim, diagonalTile, doorStrips, evenGaps, evenMarks, ftIn, glueFor, inches, isBlank, miter, num, rollPlan, roomLayout, runDir, sixteenths, spacesUnder, stairsFor, taper } from './calc.js';
 import { todaysJobs } from './record.js';
 import { S, removePhoto, save, today } from './state.js';
 import { uid } from './store.js';
-import { ask, btn, card, dims, dropBtn, field, foldAs, h, icon, live, n, nav, note, number, photoGrid, handPhotos, pickList, redraw, rows, s, seg, sheet, stack, tape, text, toast } from './ui.js';
+import { ask, btn, card, dims, dropBtn, field, foldAs, h, icon, live, n, nav, note, number, photoGrid, handPhotos, msg, pickList, redraw, rows, s, seg, sheet, stack, tape, text, toast } from './ui.js';
+import { cutList, roomSketch, tightNotes } from './sketch.js';
 import { shareSheet } from './views-send.js';
 import { startTimer } from './views-tools.js';
 import { clock, shortDate } from './words.js';
@@ -79,6 +80,48 @@ export function cartonTool() {
     card(null, areaBoxes(t)),
     card('The carton', h('div', { class: 'two' }, number(t, 'box', 'One carton covers', { unit: 'sq ft', ph: 'Label' }), number(t, 'waste', 'Waste', { unit: '%' })), note('Ask your lead how much waste to add. Diagonal and patterns take more.')),
     live(() => { const q = now(); return q.count > 0 && card(null, rows([['Floor', `${n(areaOf(t))} sq ft`], ['With waste', `${n(q.want)} sq ft`], ['The cartons cover', `${n(q.covers)} sq ft`], ['Left over', `${n(q.covers - areaOf(t))} sq ft`]])); }, 'div', 'group'));
+}
+
+/* ---------- off the roll ---------- */
+
+const ROLLS = [['144', '12 ft'], ['162', '13 ft 6 in'], ['180', '15 ft'], ['72', '6 ft'], ['', 'Other width']];
+export function roll() {
+  const t = (S.tools.roll ||= { kind: 'carpet', len: dim(), wid: dim(), wide: '144', own: dim(), run: 'auto' });
+  const room = (run = t.run) => ({ id: 'r', kind: 'room', name: 'Room', shape: 'rect', len: t.len, wid: t.wid, pieces: [], run });
+  const plan = (r) => rollPlan([r], { kind: t.kind, rollWid: t.wide ? dim(Number(t.wide) / 12) : t.own, trim: CUT_EXTRA, loss: KINDS[t.kind].loss });
+  const ready = () => inches(t.len) > 0 && inches(t.wid) > 0 && (!!t.wide || inches(t.own) > 0), seam = (p) => (p.seamLF ? `${n(p.seamLF)} ft of seam` : 'no seam');
+  return page('roll', 'Off the roll',
+    () => { if (!ready()) return 'Type the room size'; const p = plan(room()); return [ftIn(p.lengthIn), `off a ${ftIn(p.R)} roll, ${n(p.orderSqyd)} sq yd`]; },
+    card('The room', dims(t, 'len', 'Length'), dims(t, 'wid', 'Width')),
+    card('The roll', seg('', [['carpet', 'Carpet'], ['sheet', 'Sheet vinyl']], t.kind, (v) => { t.kind = v; redraw(); }), pickList(t, 'wide', 'Roll width', ROLLS, redraw), !t.wide && dims(t, 'own', 'How wide')),
+    live(() => {
+      if (!ready()) return null;
+      const r = room(), dir = runDir(r), p = plan(r), other = plan(room(dir === 'len' ? 'wid' : 'len'));
+      return [card('How it runs', seg('', [['len', 'Along the length'], ['wid', 'Along the width']], dir, (v) => { t.run = v; redraw(); }), roomSketch(r, p.perRoom.r),
+        rows([['Seams', p.seamLF ? `${n(p.seamLF)} ft` : 'None', true], ['Floor', `${n((inches(t.len) * inches(t.wid)) / 144)} sq ft`], ['The other way', `${ftIn(other.lengthIn)}, ${seam(other)}`]]), tightNotes(p)),
+      card('The cuts', cutList(p), note(`Every cut has ${CUT_EXTRA} inches extra to trim. Matching a pattern takes more. Show your lead before anything gets cut.`))];
+    }, 'div', 'group'));
+}
+
+/* ---------- bags ---------- */
+
+export function bags() {
+  const t = (S.tools.bags ||= { how: 'sqft', sqft: '', len: dim(), wid: dim(), covers: '', coats: '' }), now = () => bagsFor(areaOf(t), num(t.covers), t.coats);
+  return page('bags', 'Bags',
+    () => { const q = now(); return !areaOf(t) ? 'Type the area' : q.bags ? [many(q.bags, 'bag'), `for ${n(areaOf(t))} sq ft${num(t.coats) > 1 ? `, ${n(num(t.coats))} coats` : ''}`] : 'Now type what one bag covers'; },
+    card(null, areaBoxes(t)),
+    card('The bag', h('div', { class: 'two' }, number(t, 'covers', 'One bag covers', { unit: 'sq ft', ph: 'Label' }), number(t, 'coats', 'Coats', { whole: true, ph: '1' })),
+      note('For thinset, grout, patch, primer or sealer. Coverage changes with the trowel, the tile size and how thick it goes on, so read the right line of the label.')));
+}
+
+/* ---------- cart trips ---------- */
+
+export function trips() {
+  const t = (S.tools.trips ||= { count: '', each: '', limit: '' }), now = () => cartTrips(num(t.count), num(t.each), num(t.limit));
+  return page('trips', 'Cart trips',
+    () => { const q = now(); return !q.total ? 'Type how many and what one weighs' : q.tooHeavy ? 'One of them is too heavy for that cart' : q.trips ? [many(q.trips, 'trip'), `${n(q.atOnce, 0)} at a time, ${n(q.total)} lb in all`] : [`${n(q.total)} lb`, 'in all. Now type what the cart can carry']; },
+    card('The stack', h('div', { class: 'two' }, number(t, 'count', 'How many', { whole: true, ph: 'Cartons' }), number(t, 'each', 'One weighs', { unit: 'lb', ph: 'Label' })), live(() => num(t.each) > 50 && msg('warn', 'Over 50 pounds each. Get a second person to lift.'), 'div', 'stack')),
+    card('The cart', number(t, 'limit', 'Most it can carry', { unit: 'lb', ph: 'On its plate' }), note('An elevator has a limit too. You and the cart count toward it.')));
 }
 
 /* ---------- glue ---------- */

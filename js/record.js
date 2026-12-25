@@ -52,7 +52,7 @@ export function record(jobs, shifts, kept = {}) {
 /* ---------- lessons ---------- */
 
 // The lessons that each earn a tile on the Learn floor.
-export const LESSONS = ['old-floor', 'dust', 'gym', 'lifting', 'prep', 'carpet-tile', 'vct', 'lvt', 'rolls', 'cove', 'patterns', 'lay', 'tape', 'words', 'new-jersey'];
+export const LESSONS = ['old-floor', 'dust', 'gym', 'lifting', 'gear', 'prep', 'carpet-tile', 'vct', 'lvt', 'rolls', 'cove', 'patterns', 'lay', 'tape', 'words', 'new-jersey'];
 export const passMark = (of) => Math.max(1, of - 1); // one miss is fine
 export const passed = (skills, id) => { const q = skills.quiz?.[id]; return !!q && q.best >= passMark(q.of); };
 export function keepScore(skills, id, right, of, at) {
