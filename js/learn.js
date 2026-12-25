@@ -22,7 +22,7 @@ export const STOPS = [
     stop: 'If you find old tile, old sheet vinyl or black glue, stop and tell your lead. That goes for anything hiding under carpet too.',
     parts: [
       ['Why', ['Old vinyl tile, sheet vinyl, its backing and the black glue called cutback can hold asbestos. You cannot tell by looking. Only a lab can.',
-        'Most 9 inch tiles have it. So do some 12 inch tiles and some glues.', 'Flooring from 1980 or earlier counts as asbestos until it is shown not to be.']],
+        'Most 9 inch tiles have it. So do some 12 inch tiles and some glues.', 'By law, vinyl flooring from 1980 or earlier counts as asbestos until it is shown not to be. Some made after that has it too, so stop for any old floor.']],
       ['Never', ['Do not sand, grind, dry scrape, drill, saw or break it up.', 'Do not dry sweep the dust or chips. Do not use a house vacuum, even one with a HEPA filter.', 'Do not spread new glue over old black glue.']],
       ['New Jersey', ['Taking out asbestos flooring needs a contractor with a state asbestos license, and a state permit for each worker.',
         'The state can exempt a flooring contractor for vinyl asbestos tile. Even then everyone doing the removal needs the asbestos training, and the state gets 10 days of notice first.',
@@ -45,8 +45,8 @@ export const STOPS = [
   },
   {
     id: 'gym', title: 'Rubbery school gym floors', about: 'Some of them give off mercury',
-    stop: 'In a school gym or all-purpose room, do not cut or pull up a solid rubbery floor until your lead says it was tested.',
-    parts: [['Why', ['Some of these floors, put in from about 1960 to the early 2000s, were made with mercury. Not all of them were, and you cannot tell by looking.', 'Taking one out needs its own plan, so wait for your lead.']]],
+    stop: 'In a school gym or all-purpose room, do not cut or pull up a solid rubbery floor until your lead says a test found no mercury.',
+    parts: [['Why', ['Some of these floors, put in from about 1960 to as late as 2006, were made with mercury. Not all of them were, and you cannot tell by looking.', 'If the test does find mercury, taking the floor out needs its own plan. Wait for your lead.']]],
     from: [['New Jersey Department of Health, mercury in school floors', 'https://www.nj.gov/health/ceohs/documents/njdoh_mercury%20faq_2020.pdf']],
   },
   {
@@ -66,30 +66,30 @@ export const STOPS = [
 export const GUIDES = [
   {
     id: 'prep', title: 'Getting the floor ready', about: 'Cleaning, patching and leveler', kinds: [],
-    facts: [['1/8 in', 'in 6 feet is how flat one carpet tile maker wants it'], ['7 qt', 'of water for a 55 pound bag of one common leveler'], ['10 min', 'is about how long it flows, so have the next batch ready'], ['3 h', 'at least for its primer to dry, and no more than 24']],
+    facts: [['1/8 in', 'in 6 feet is how flat one carpet tile maker wants it'], ['7 qt', 'of water for a 55 pound bag of one common leveler'], ['10 min', 'is about how long it flows, so have the next batch ready'], ['30 min', 'to 3 hours, at least, for its primer to dry. It depends on the primer']],
     mine: ['Move and stack material out of the way.', 'Scrape, then vacuum. Vacuum again right before glue goes down.', 'Measure the water and mix the leveler while your lead pours.'],
     parts: [
       ['Clean', ['Check for an old floor or black glue first. If there is one, stop and ask.', 'Vacuum with a HEPA filter. Skip sweeping compound, because what it leaves behind keeps glue from sticking.', 'Old glue has to be dealt with before new glue goes down.']],
       ['Flat', ['Flat is not the same as level. One carpet tile maker allows 1/8 inch in 6 feet, or 3/16 inch in 10 feet. Lay a straightedge down and look for light under it.', 'Joints made to move, like expansion joints, never get filled. Ask before you patch a joint.']],
-      ['Leveler', ['The primer has to dry first. For one common leveler that is at least 3 hours and no more than 24.', 'Water goes in the bucket first, measured exactly, then the powder while the mixer runs. That product takes 7 quarts for a 55 pound bag and 2 to 3 minutes of mixing.', 'Do not add water to help it flow. Yellowish foam or sand settling out means there is too much already.',
+      ['Leveler', ['The primer has to dry first. For one common leveler that is at least 30 minutes with some primers and 3 hours with another. Do not leave it more than 24 hours. Ask which primer it is.', 'Water goes in the bucket first, measured exactly, then the powder while the mixer runs. That product takes 7 quarts for a 55 pound bag and 2 to 3 minutes of mixing.', 'Do not add water to help it flow. Yellowish foam or sand settling out means there is too much already.',
         'Be ready before you mix. It flows for about 10 minutes, so the next batch should be waiting.', 'Walk in it only with spiked shoes that are not metal.']],
     ],
     ask: ['Is it OK to scrape here?', 'Which joints stay open?', 'How much water per bag?'],
-    from: [['CRI 104, sections 8 and 10', CRI104], ['Shaw carpet tile instructions', SHAW], ['ARDEX K 15 data sheet, used as the leveler example', ARDEX]],
+    from: [['CRI 104, sections 8 and 10', CRI104], ['Shaw carpet tile bulletin, how flat', 'https://pdmsview.shawinc.com/Shaw-Contract-Group-PDMS/SCG-Installation/Technical-Bulletins/Carpet-Tile-Installation-(1)'], ['ARDEX K 15 data sheet, used as the leveler example', ARDEX]],
   },
   {
     id: 'carpet-tile', title: 'Carpet tile', about: 'Arrows, chalk lines and glue that has to dry', kinds: ['carpetTile'], lay: true,
-    facts: [['24 h', 'in the room first, tile and glue both'], ['1/2 tile', 'is the smallest cut at a wall'], ['20 ft', 'is what ten 24 inch tiles should measure, give or take 1/4 inch'], ['75 lb', 'roller or heavier, both ways']],
-    mine: ['Bring cartons in the day before and keep them flat.', 'Hold the end of the chalk line.', 'Hand over tiles with the arrows all the same way.', 'Roll the floor and pick up scraps.'],
+    facts: [['24 h', 'in the room first, at least, tile and glue both'], ['1/2 tile', 'is the smallest cut at a wall'], ['20 ft', 'is what ten 24 inch tiles should measure, give or take 1/4 inch'], ['75 lb', 'roller or heavier, both ways']],
+    mine: ['Bring cartons in a day or two before and keep them flat.', 'Hold the end of the chalk line.', 'Hand over tiles with the arrows all the same way.', 'Roll the floor and pick up scraps.'],
     parts: [
-      ['Before', ['The tile and glue sit in the room for 24 hours, with the heat or AC running.', 'Check that the style, color and lot numbers match on every carton. Finish one carton, then one pallet, before you open the next.']],
+      ['Before', ['The tile and glue sit in the room for at least 24 hours, with the heat or AC running. One maker wants 48 hours, with the tiles out of the cartons. Ask which.', 'Check that the style, color and lot numbers match on every carton. Finish one carton, then one pallet, before you open the next.']],
       ['Glue', ['It goes on thin, with a 3/8 inch nap roller or the trowel the pail calls for.', 'Let it dry all the way. Laid in wet glue, the tile can be stuck for good.']],
       ['Laying', ['Start at the crossed chalk lines, not at a wall. Then work outward in stair steps.', 'Every tile has an arrow on the back. Ask which way they go: all one way, or each one turned a quarter.', 'Set tiles snug but not squeezed, and keep the yarn out of the joint.',
         'Check yourself: ten 24 inch tiles in a row should measure 20 feet, give or take 1/4 inch.', 'Cut from the back. Tiles at the walls should be at least half a tile.']],
       ['After', ['Roll it both ways with the roller your lead brings. One maker calls for 75 pounds or more.', 'Put plywood down before anything heavy rolls across.']],
     ],
     ask: ['Which way do the arrows go?', 'Is the glue dry enough?', 'Where do the first two lines cross?'],
-    from: [['Shaw carpet tile instructions, May 2025', SHAW], ['CRI 104, sections 9 and 10', CRI104]],
+    from: [['Shaw carpet tile instructions, May 2025', SHAW], ['Interface carpet tile instructions, 48 hours', 'https://www.interface.com/content/dam/interfaceinc/interface/technical/ams/installation-instructions/InstallationInstructions_GlasBac_2021.pdf'], ['CRI 104, sections 9 and 10', CRI104]],
   },
   {
     id: 'vct', title: 'VCT', about: 'Glue you can touch, tight joints and a heavy roller', kinds: ['vct'], lay: true,
@@ -122,7 +122,7 @@ export const GUIDES = [
     mine: ['Help carry. Rolls and cuts do not get folded or bent sharply.', 'Store rolls flat, with nothing heavy on top.', 'Mark each cut on the back: the room, the number and an arrow for the direction.', 'Roll the floor both ways.'],
     parts: [
       ['Before', ['It sits in the room at least 24 hours, at 65 to 95 °F.', 'Measure twice. A cut starts at least 3 inches longer than the measurement.']],
-      ['Laying', ['The pile runs the same way in every piece that meets. Do not turn a piece to save material.', 'Seams stay out of doorways and away from where people turn.', 'Glue has its own waiting time. Your lead decides when it goes in.']],
+      ['Laying', ['The pile runs the same way in every piece that meets. Do not turn a piece to save material.', 'A seam does not run through a doorway the way people walk, and it stays away from where people turn. If one has to land at a door, your lead decides where.', 'Glue has its own waiting time. Your lead decides when it goes in.']],
       ['After', ['For glued carpet, roll with 75 pounds or less unless the maker says so. Go the long way and across.', 'Only the crew walks on it for 24 to 48 hours.', 'Keep water off glued carpet for 30 days.']],
     ],
     ask: ['Which way does the pile run?', 'Which cut goes first?', 'Where do the seams land?'],
@@ -134,7 +134,7 @@ export const GUIDES = [
     mine: ['Unroll coils and let them lie flat for 24 hours.', 'Wipe the walls clean and dry.', 'Follow with the hand roller.'],
     parts: [
       ['Before', ['Keep the room and the base warm: 70 °F for one maker, 65 to 85 °F for another.', 'It will not stick to wallpaper, vinyl wall covering or grease.']],
-      ['Glue', ['Stay at least 1/4 inch below the top edge, or it squeezes out where people can see.', 'With a cartridge, one maker uses 3 beads on 4 inch base and 5 beads on 6 inch.', 'Set it within about 15 minutes.']],
+      ['Glue', ['Stay at least 1/4 inch below the top edge, or it squeezes out where people can see.', 'With a cartridge, one maker says to stay 1 inch below. It uses 3 beads on 4 inch base and 5 beads on 6 inch.', 'Set it within about 15 minutes.']],
       ['Setting', ['Corners go in first. Then cut the straight pieces to fit tight between them.', 'Do not stretch it. It shrinks back later and leaves gaps.', 'Roll toward the last piece you put up, not away from it. That keeps the joint tight.',
         'Outside corner: shave a shallow notch in the back where it folds. One maker says no more than 20% of the thickness.']],
       ['After', ['Leave it alone for 48 hours.']],
@@ -258,16 +258,17 @@ export const NEW_JERSEY = [
     'A weekend or a holiday does not bring overtime by itself. Public jobs and union contracts can be different.',
     'If they have you come in and send you home, you are owed at least one hour of pay, unless they already gave you the least hours you both agreed on.',
     'All the time you have to be at the job or on duty counts as time worked.',
-    'New Jersey does not make employers give adults a meal break. Anyone under 18 gets 30 minutes after five hours.',
+    'New Jersey does not make employers give adults a meal break. Anyone under 18 gets 30 minutes after six hours in a row.',
     'You get paid at least twice a month, with a pay stub each time.',
     'They cannot take money out of your pay for broken material, uniforms, or company tools that did not come back.',
-    'From January 1, 2027 the minimum wage is $16.48 an hour for most workers. For seasonal work and employers with fewer than six workers it is $16.25.',
+    'From January 1, 2027 the minimum wage is $16.48 an hour for most workers. For seasonal work and employers with fewer than six workers it is $16.25. For 2026 those are $15.92 and $15.23.',
     'You have six years to file a wage complaint, so keep your hours and pay stubs.',
-  ], [['New Jersey Department of Labor, wage and hour questions', WAGE], ['Minimum wage for 2027', 'https://www.nj.gov/labor/lwdhome/press/2026/20260929_min_wage.shtml'], ['Reporting pay rule, N.J.A.C. 12:56-5.5', 'https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-12-56-5-5']]],
+  ], [['New Jersey Department of Labor, wage and hour questions', WAGE], ['Minimum wage for 2027', 'https://www.nj.gov/labor/lwdhome/press/2026/20260929_min_wage.shtml'], ['Minimum wage for 2026', 'https://www.nj.gov/labor/lwdhome/press/2025/20251001_Minimum_Wage.shtml'], ['Workers under 18', 'https://www.nj.gov/labor/myworkrights/worker-protections/workers_under_18/'], ['Reporting pay rule, N.J.A.C. 12:56-5.5', 'https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-12-56-5-5']]],
   ['Schools, towns and state buildings', [
     'These are often public work, which pays a set prevailing wage by trade and county. The wage sheet has to be posted at the job.',
     'Helpers count. Only an apprentice who is registered can be paid the apprentice rate. Everyone else gets at least the full rate.',
-    'Overtime goes by that sheet. The flooring sheet for Atlantic County from July 2026 pays time and a half after 8 hours in a day and on most Saturdays, and double on Sundays and holidays. Read the one posted at your job.',
+    'Overtime goes by that sheet. The flooring sheet for Atlantic County from July 2026 pays time and a half after 8 hours in a day and on most Saturdays, and double on Sundays and holidays. It also lets a crew work four 10 hour days, Monday to Thursday, at regular pay. Read the one posted at your job, and ask which schedule you are on.',
+    'The sheet lists a wage and a benefit amount. If your employer does not give you those benefits, that money is owed to you in your pay.',
     'The state says to write down your own hours and save your pay stubs.',
   ], [['New Jersey Department of Labor, prevailing wage questions', PREV], ['Atlantic County wage sheet, July 15, 2026, used as the example', SHEET]]],
   ['Sick time', [

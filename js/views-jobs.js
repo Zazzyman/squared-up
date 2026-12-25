@@ -158,7 +158,7 @@ export function viewJob(j) {
       }, 'danger']]],
     body: [
       hero(big, over ? p.area && 'Job done' : dates(j), roomScene(floorOf(j), p.laid)),
-      blocked(j) && h('a', { class: 'msg bad', href: `#/job/${j.id}/checks` }, 'Old floor here. Do not cut, sand, scrape or sweep it until your lead says it was tested.'),
+      blocked(j) && h('a', { class: 'msg bad', href: `#/job/${j.id}/checks` }, 'Old floor here. Do not cut, sand, scrape or sweep it until your lead says it was tested and you can remove it.'),
       reach(j),
       j.rooms.length > 0 && [h('h2', { class: 'sect' }, 'Rooms', h('small', {}, `${p.finished} of ${p.rooms} finished`)), stack(j.rooms.map((r) => stageRow(j, r))), note('Tap the right side when a room moves along.')],
       stack(

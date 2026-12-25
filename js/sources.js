@@ -7,7 +7,7 @@ const RULES = 'https://usapickleball.org/wp-content/uploads/usa-pickleball-offic
 export const SOURCES = [
   ['Carpet and seams', [
     ['Cuts start with 3 in. over the measured length.', 'CRI 104, section 5.1', CRI104],
-    ['Seams run the length of the area, kept to a minimum, and out of doorways, traffic turns and window light.', 'CRI 104, section 5.2', CRI104],
+    ['Seams run the length of the area, kept to a minimum. They do not run through a doorway, and they stay away from traffic turns and window light.', 'CRI 104, section 5.2', CRI104],
     ['Pile runs the same way in pieces that meet.', 'CRI 104, section 5.5', CRI104],
     ['Stairs: carpet runs down the stairs, with about 1½ in. turned under at an open side.', 'CRI 105, sections 15.2 and 15.4', CRI105],
     ['Extra per step (1½ in. waterfall, 3 in. cap and band) is a trade rule of thumb, not part of a standard.', 'Rule of thumb. Check it against the real nosing.'],
@@ -24,7 +24,7 @@ export const SOURCES = [
   ]],
   ['Coverage', [
     ['VCT comes 45 sq ft to the carton. Seen in search results only, so check the carton.', 'Store listing for Armstrong VCT', 'https://floorcity.com/products/armstrong-standard-excelon-imperial-texture-51904-sterling'],
-    ['VCT adhesive S-515 with the fine notch: 285 to 335 sq ft per gallon.', 'A store answer seen in search results, not a data sheet. Check the pail.'],
+    ['VCT adhesive S-515 with the fine notch: 285 to 335 sq ft per gallon.', 'Armstrong data sheet for S-515', 'https://www.armstrongflooring.com/cdn/datasheets/afi/S-515218490.pdf'],
     ['Carpet tile adhesive: 350 to 400 sq ft per gallon rolled, 220 to 260 with a U-notch.', 'Interface installation page', 'https://www.interface.com/US/en-US/carpet-tile/installation.html'],
     ['Thinset, 50 lb bag: 85 to 95 sq ft (1/4 x 1/4), 60 to 67 (1/4 x 3/8).', 'Custom Building Products, MultiSet', 'https://www.custombuildingproducts.com/products/multiset-economical-thin-set-mortar-2'],
     ['Thinset, 1/2 x 1/2 notch: 42 to 47 sq ft. Seen in search results only.', 'Custom Building Products, VersaBond', 'https://www.custombuildingproducts.com/products/setting-materials/polymer-modified-thin-set-mortars/versabond/versabond.aspx'],

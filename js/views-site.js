@@ -140,7 +140,7 @@ export function glue() {
     card(null, areaBoxes(t)),
     card('From the pail', h('div', { class: 'two' }, number(t, 'per', 'A gallon covers', { unit: 'sq ft', ph: 'Label' }), number(t, 'pail', 'Pail size', { unit: 'gal', ph: 'Label' })), note('Coverage goes with the trowel. Use the number for the notch the label calls for. Nothing is added for waste.')),
     card('Open time clock', h('div', { class: 'two' }, number(t, 'open', 'Ready after', { unit: 'min', ph: 'Label' }), number(t, 'done', 'Too late after', { unit: 'min', ph: 'Label' })),
-      btn('Glue is down. Start the clock', start, 'main wide', 'timer'), note('Count both from when it was spread. Heat and dry air shorten them, so touch the glue too.')));
+      btn('Glue is down. Start the clock', start, 'main wide', 'timer'), note('This counts from when it was spread. Some labels count the second time from when the glue is ready, so check yours. Heat and dry air shorten both, so touch the glue too.')));
 }
 
 /* ---------- cove base ---------- */

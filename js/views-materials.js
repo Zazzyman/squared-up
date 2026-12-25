@@ -194,7 +194,7 @@ function seams(j, m) {
         seg('Run the roll', [['len', 'Along the length'], ['wid', 'Along the width']], dir, pick),
         c.saveSqyd > 0.05 && h('div', { class: 'msg ok' }, `Running it the other way saves ${n(c.saveSqyd)} sq yd, with ${c.otherSeamLF ? `${n(c.otherSeamLF)} ft of seam` : 'no seam'}.`));
     }),
-    h('section', { class: 'part' }, h('h3', { class: 'h' }, 'Cut list'), cutList(p), note('Pieces are never turned, so the pile runs one way. Rooms that meet in an opening should run the same direction. Seams should stay out of doorways, traffic turns and window light.')),
+    h('section', { class: 'part' }, h('h3', { class: 'h' }, 'Cut list'), cutList(p), note('Pieces are never turned, so the pile runs one way. Rooms that meet in an opening should run the same direction. Seams should not run through a doorway, and should stay away from traffic turns and window light.')),
   ];
 }
 

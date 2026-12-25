@@ -8,13 +8,13 @@ A phone app for a new helper on a commercial flooring crew in New Jersey. It als
 - **Materials:** what the job takes, seams and roll cuts, and a check to count it against what showed up.
 - **Checks:** a stop sign for old floors, floor prep, and a moisture test log.
 - **Hours:** start and finish times, breaks, hours past 40, and weeks to compare with a pay stub. No pay math. "My record" adds up the square feet, days and kinds of work.
-- **Learn:** when to stop and ask, the tools a lead asks for by name with a drawing of each, how each kind of floor goes down, carpet tile patterns, trade words, and New Jersey's rules on pay and safety. Each lesson has a short quiz or a drill, and passing it lays a tile on the Learn floor.
+- **Learn:** when to stop and ask, the tools a lead asks for by name with a drawing of each, how each kind of floor goes down, carpet tile patterns, trade words, 52 phrases of job site Spanish that the phone reads out loud, and New Jersey's rules on pay and safety. Each lesson has a short quiz or a drill, and passing it lays a tile on the Learn floor.
 - **Tools:** each one is a few boxes and one answer.
   - Measure: tape math, converting, adding up areas.
   - Lay it out: room layout with center lines and cut sizes, first and last rows, corners, even spacing, angle cuts, tile patterns.
   - How much to bring: cartons, carpet or sheet vinyl off the roll with a cut list, glue, cove base, stairs, doorway strips, leveler bags, bags of anything else, and how many cart trips it takes. Coverage is typed in from the label.
   - On the job: timers, a punch list with photos for each job, a temperature and humidity log, and packing the bag.
-- **Pickleball:** tap the side that won the rally. It keeps the score, the call, who serves and where everyone stands, for singles and doubles.
+- **Pickleball:** tap the side that won the rally. It keeps the score, the call, who serves and where everyone stands, for singles and doubles. A round robin for 4 to 12 people on up to 3 courts picks new partners each round, keeps sit-outs fair and adds up the standings.
 
 A short film plays the first time it opens, then once a day. There is another when a floor is all down, a lesson is passed or a match is won. All of them can be skipped, the daily one can be turned off in Settings, and phones set to reduce motion get still pictures.
 

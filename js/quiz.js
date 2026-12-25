@@ -6,7 +6,7 @@ import { SPANISH } from './spanish.js';
 
 export const QUIZ = {
   'old-floor': [
-    ['You lift a corner of carpet and see black glue. What now?', ['Stop and tell your lead', 'Scrape a little to see what is under it', 'Sand it smooth for the new glue'], 'Old black glue can hold asbestos. Leave it alone until it is tested.'],
+    ['You lift a corner of carpet and see black glue. What now?', ['Stop and tell your lead', 'Scrape a little to see what is under it', 'Sand it smooth for the new glue'], 'Old black glue can hold asbestos. Leave it alone until a test shows it is clear.'],
     ['How can anyone tell if an old tile has asbestos?', ['A lab test', 'The color', 'How hard it is to snap'], 'You cannot tell by looking or by feel. Only a lab can.'],
     ['Which old tiles have it most often?', ['9 inch tiles', '24 inch tiles', 'Only cracked ones'], 'Most 9 inch tiles have it. Some 12 inch tiles do too.'],
     ['There are chips and dust from old tile on the floor. What do you do?', ['Leave it and tell your lead', 'Sweep it up dry', 'Use a house vacuum with a HEPA filter'], 'Dry sweeping spreads it, and a house vacuum is not made for it, even with a HEPA filter.'],
@@ -21,8 +21,8 @@ export const QUIZ = {
   ],
   gym: [
     ['Which floors can give off mercury?', ['Some solid rubbery gym floors', 'New VCT', 'Carpet tile'], 'Some of them were made with it. Not all.'],
-    ['When were those floors put in?', ['About 1960 to the early 2000s', 'Only before 1920', 'Since 2015'], 'So a school that looks modern can still have one.'],
-    ['When can you cut into one?', ['When your lead says it was tested', 'When it looks clean', 'When the windows are open'], 'Taking one out needs its own plan.'],
+    ['When were those floors put in?', ['About 1960 to 2006', 'Only before 1920', 'Since 2015'], 'So a school that looks modern can still have one.'],
+    ['When can you cut into one?', ['When your lead says a test found no mercury', 'When it looks clean', 'When the windows are open'], 'If it does have mercury, taking it out needs its own plan.'],
     ['Can you tell by looking?', ['No', 'Yes, it is shiny', 'Yes, it is always green'], 'Only a test can tell.'],
   ],
   lifting: [
@@ -42,7 +42,7 @@ export const QUIZ = {
     ['Where does the first tile go?', ['Where the chalk lines cross', 'Along the longest wall', 'At the door'], 'Then work outward in stair steps.'],
     ['When does tile go down on the glue?', ['After the glue dries all the way', 'While it is still wet', 'About a minute after spreading'], 'Laid in wet glue, the tile can be stuck for good.'],
     ['What is the smallest a tile at the wall should be?', ['Half a tile', 'A quarter tile', 'Any size'], 'Shift the starting line if the cuts come out smaller.'],
-    ['Which side do you cut from?', ['The back', 'The front', 'Either one'], 'That is how the maker wants it cut.'],
+    ['You are cutting a loose tile with a straightedge. Which side do you cut from?', ['The back', 'The front', 'Either one'], 'That is how the maker wants it cut.'],
     ['Ten 24 inch tiles in a row should measure what?', ['20 feet, give or take 1/4 inch', '19 feet 6 inches', '21 feet'], 'More than that and they are too loose. Less and they are squeezed.'],
   ],
   vct: [
@@ -62,12 +62,12 @@ export const QUIZ = {
     ['How much longer than the measurement does a cut start?', ['At least 3 inches', 'Exactly the measurement', 'At least 2 feet'], 'It gets trimmed to fit at the wall.'],
     ['Can you turn a piece around to save carpet?', ['No, the pile runs the same way in pieces that meet', 'Yes, nobody will see', 'Yes, if the piece is small'], 'Mark an arrow on the back of every cut, so none gets turned by mistake.'],
     ['What do you write on the back of a cut?', ['The room, the number and an arrow', 'Nothing', 'The time'], 'The arrow shows which way the pile runs.'],
-    ['Where should seams not land?', ['In doorways and where people turn', 'In an office', 'Near a long wall'], 'Ask your lead where the seams land before anything is cut.'],
+    ['Where should seams not land?', ['Running through a doorway, or where people turn', 'In an office', 'Near a long wall'], 'Ask your lead where the seams land before anything is cut.'],
   ],
   cove: [
     ['What goes up first?', ['The corners', 'The longest wall', 'The last piece'], 'Then the straight pieces are cut to fit tight between them.'],
     ['A piece is a little short. Do you stretch it?', ['No, it shrinks back and leaves a gap', 'Yes, it is made to stretch', 'Yes, with some heat'], 'Cut a new piece.'],
-    ['How close to the top edge does the glue go?', ['Stay at least 1/4 inch below it', 'Right up to it', 'At least 2 inches below it'], 'Any closer and it squeezes out where people can see.'],
+    ['You are spreading base glue with a trowel. How close to the top edge does it go?', ['Stay at least 1/4 inch below it', 'Right up to it', 'At least 2 inches below it'], 'Any closer and it squeezes out where people can see.'],
     ['Which way do you roll it?', ['Toward the last piece you put up', 'Away from it', 'Up and down only'], 'It keeps the joint tight.'],
     ['How long is it left alone after?', ['48 hours', 'One hour', 'A week'], ''],
   ],
@@ -94,9 +94,11 @@ const shuffle = (list, random) => { const a = list.slice(); for (let i = a.lengt
 export const ready = ([ask, answers, why], random = Math.random) => ({ ask, why, right: answers[0], options: shuffle(answers, random) });
 export const quizFor = (id, random = Math.random) => (id === 'words' ? wordQuiz(8, random) : id === 'gear' ? toolQuiz(8, random) : id === 'spanish' ? spanishQuiz(8, random) : shuffle(QUIZ[id] || [], random).map((q) => ready(q, random)));
 
-// What does this word mean? The wrong answers are other words' meanings.
+// What does this word mean? The wrong answers are other words' meanings, but never one that would also be right.
+const ALIKE = [['T-mold', 'Reducer', 'Transition'], ['Slab', 'Substrate'], ['Dye lot', 'Lot number'], ['Open time', 'Working time'], ['Cutback', 'VAT'], ['Patch', 'Feather', 'Leveler'], ['Control joint', 'Expansion joint']];
+const alike = (a, b) => a === b || ALIKE.some((g) => g.includes(a) && g.includes(b));
 export function wordQuiz(count, random = Math.random) {
-  return shuffle(WORDS, random).slice(0, count).map(([word, means]) => ready([`What is "${word}"?`, [means, ...shuffle(WORDS.filter(([w]) => w !== word), random).slice(0, 2).map(([, t]) => t)], ''], random));
+  return shuffle(WORDS, random).slice(0, count).map(([word, means]) => ready([`What is "${word}"?`, [means, ...shuffle(WORDS.filter(([w]) => !alike(w, word)), random).slice(0, 2).map(([, t]) => t)], ''], random));
 }
 
 // Hand me the right one. The answers are pictures, so right and options hold the tools' ids.

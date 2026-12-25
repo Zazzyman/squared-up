@@ -22,7 +22,7 @@ export function viewToday() {
       installCard(), backupNudge(),
       quickTools(),
       now && [h('h2', { class: 'sect' }, now.date === iso || !now.date ? 'Today\'s job' : 'You are on'),
-        blocked(now) && msg('bad', 'Old floor here. Do not touch it until your lead says it was tested.'),
+        blocked(now) && msg('bad', 'Old floor here. Do not touch it until your lead says it was tested and you can remove it.'),
         stack(jobRow(now), more.map(jobRow)), reach(now)],
       !now && next && [h('h2', { class: 'sect' }, 'Next job'), stack(jobRow(next))],
       !now && !next && h('div', { class: 'empty' }, h('b', {}, S.jobs.length ? 'No job today' : 'Add your first job'), 'Put in the site, the day and the start time. It shows up here.', btn('New job', () => nav.go('#/job/new'), '', 'plus')),

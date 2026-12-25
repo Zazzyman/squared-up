@@ -66,7 +66,7 @@ export function jobSheetPdf(job) {
   const { doc, flow } = jobHead(job, 'Job sheet', [job.date && `${longDate(job.date)}${job.time ? `, ${clock(job.time)}` : ''}`, job.dateEnd && job.dateEnd > job.date && `to ${longDate(job.dateEnd)}`]);
   if (job.lead || job.leadPhone) flow.para(`Lead: ${[job.lead, job.leadPhone].filter(Boolean).join(', ')}`);
   if (job.park) flow.para(`Parking and check in: ${job.park}`);
-  if (job.safe.old === 'yes') flow.para(job.safe.ok ? `Old floor: cleared to remove${job.safe.who ? `, ${job.safe.who}` : ''}.` : 'Old floor: not cleared yet. Do not touch it until it has been tested.', { bold: !job.safe.ok });
+  if (job.safe.old === 'yes') flow.para(job.safe.ok ? `Old floor: cleared to remove${job.safe.who ? `, ${job.safe.who}` : ''}.` : 'Old floor: not cleared yet. Do not touch it until it has been tested and cleared to remove.', { bold: !job.safe.ok });
   if (job.notes.trim()) { flow.y += 8; flow.para(job.notes); }
   flow.y += 12;
 
